@@ -31,7 +31,7 @@ Copy `.env.example` to `.env.local` for local configuration or set the variables
 
 ## Admin catalog
 
-Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env.local` for local development or in Vercel's production environment. Production requires at least 12 password characters. Visit `/admintech` to sign in and manage products. The admin sign-in is separate from customer accounts.
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env.local` for local development or in Vercel's production environment. Visit `/admintech` to sign in and manage products. The admin sign-in is separate from customer accounts.
 
 Create a simple product or add variants with their own names, SKUs, prices, positions, and photos. Enter a selling price and optional original price. The discount field calculates the selling price from the original price, and the storefront shows the savings. Enter specifications one per line, with optional labels in `Label: Value` format. Upload up to eight JPEG, PNG, or WebP gallery photos, with up to 3 MB of new files per save. Photos are stored in PostgreSQL. Add HTTPS links for videos and documents. A blank price makes the product or variant inquiry-only.
 

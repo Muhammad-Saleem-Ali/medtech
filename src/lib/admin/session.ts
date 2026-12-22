@@ -9,8 +9,7 @@ const attemptWindowMs = 5 * 60 * 1000;
 function credentials() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
-  const minimum = process.env.NODE_ENV === "production" ? 12 : 1;
-  if (process.env.DATABASE_URL && email && password && password.length >= minimum) return { email, password };
+  if (process.env.DATABASE_URL && email && password) return { email, password };
 }
 
 export function adminConfigured() {
