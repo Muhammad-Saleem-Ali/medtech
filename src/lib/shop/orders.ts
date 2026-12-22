@@ -1,0 +1,128 @@
+import { Prisma } from "@/generated/prisma/client";
+import { getDatabase } from "@/lib/db";
+import { parseAddress } from "./addresses";
+import { lockCart } from "./cart";
+import {
+  calculateTotals, getUnitPrice, isObject, orderIdPattern, parseCartLines,
+  type Address, type CartLine, type OrderLine, type ShopPricing, type Totals,
+} from "./model";
+
+type Order = {
+  id: string;
+  createdAt: string;
+  demo: boolean;
+  email: string;
+  billing: Address;
+  shipping: Address;
+  lines: OrderLine[];
+  totals: Totals;
+};
+
+type CheckoutInput = {
+  key: string;
+  lines: CartLine[];
+  billing: Address;
+  shipping: Address;
+  expectedTotalCents: number;
+};
+
+export type OrderResult = { orderId: string } | { error: string };
+
+export function parseCheckout(value: unknown): CheckoutInput | { error: string } {
+  if (!isObject(value) || typeof value.key !== "string" || !orderIdPattern.test(value.key) ||
+    typeof value.expectedTotalCents !== "number" || !Number.isSafeInteger(value.expectedTotalCents)) {
+    return { error: "We couldn’t read your checkout. Refresh the page and try again." };
+  }
+
+  const billing = parseAddress(value.billing);
+  const shipping = parseAddress(value.shipping);
+  if (!billing || !shipping) return { error: "Check both addresses, including the country and phone number." };
+
+  const lines = parseCartLines(value.lines);
+  if (!lines) return { error: "Check the items and quantities in your cart." };
+  if (!lines.length) return { error: "Add at least one product to your cart." };
+
+  return { key: value.key, lines, billing, shipping, expectedTotalCents: value.expectedTotalCents };
+}
+
+export async function recordOrder(
+  owner: { id: string; email: string },
+  input: CheckoutInput,
+  pricing: ShopPricing,
+  cartId: string | undefined,
+): Promise<OrderResult> {
+  const db = getDatabase();
+  const match = { where: { userId_checkoutKey: { userId: owner.id, checkoutKey: input.key } }, select: { id: true } } as const;
+
+  try {
+    return await db.$transaction(async (tx): Promise<OrderResult> => {
+      const hasCart = cartId && await lockCart(tx, cartId);
+      const existing = await tx.storeOrder.findUnique(match);
+      if (existing) return { orderId: existing.id };
+      if (!pricing.available) return { error: "Online checkout is currently unavailable. Contact us to order." };
+      if (!pricing.countries.includes(input.shipping.country)) return { error: "We don’t currently ship to the selected shipping country." };
+      if (!hasCart) return { error: "Your cart has expired. Open your cart to review your items." };
+
+      const items = await tx.cartItem.findMany({ where: { cartId }, include: { product: { select: { active: true, name: true } } } });
+      const bySlug = new Map(items.map((item) => [item.slug, item]));
+      const changed = { error: "Your cart changed. Review the updated items before placing your order." };
+      if (items.length !== input.lines.length) return changed;
+
+      const lines: OrderLine[] = [];
+      for (const line of input.lines) {
+        const item = bySlug.get(line.slug);
+        if (item?.quantity !== line.quantity) return changed;
+        const unitCents = getUnitPrice(pricing.prices, line.slug);
+        if (!item.product.active || !unitCents) return { error: "An item in your cart is unavailable. Review your cart before continuing." };
+        lines.push({ ...line, name: item.product.name, unitCents });
+      }
+
+      const subtotal = lines.reduce((sum, line) => sum + line.unitCents * line.quantity, 0);
+      const totals = calculateTotals(subtotal, pricing.shippingCents, pricing.taxBasisPoints);
+      if (totals.totalCents !== input.expectedTotalCents) {
+        return { error: "The order total has changed. Refresh checkout to review the updated amount." };
+      }
+
+      const order = await tx.storeOrder.create({
+        data: {
+          userId: owner.id, checkoutKey: input.key, demo: pricing.demo, email: owner.email,
+          billing: input.billing, shipping: input.shipping, ...totals,
+          lines: { create: lines.map((line, position) => ({ ...line, position })) },
+        },
+        select: { id: true },
+      });
+      await tx.cartItem.deleteMany({ where: { cartId } });
+      return { orderId: order.id };
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const existing = await db.storeOrder.findUnique(match);
+      if (existing) return { orderId: existing.id };
+    }
+    throw error;
+  }
+}
+
+export async function getOrder(id: string, userId: string): Promise<Order | undefined> {
+  const order = await getDatabase().storeOrder.findUnique({
+    where: { id, userId },
+    include: { lines: { orderBy: { position: "asc" }, select: { slug: true, name: true, unitCents: true, quantity: true } } },
+  });
+  if (!order) return;
+  return {
+    id: order.id, createdAt: order.createdAt.toISOString(), demo: order.demo, email: order.email,
+    billing: order.billing as Address, shipping: order.shipping as Address, lines: order.lines,
+    totals: {
+      subtotalCents: Number(order.subtotalCents), shippingCents: Number(order.shippingCents),
+      taxCents: Number(order.taxCents), totalCents: Number(order.totalCents),
+    },
+  };
+}
+
+export async function getOrderHistory(userId: string) {
+  const orders = await getDatabase().storeOrder.findMany({
+    where: { userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { id: true, createdAt: true, demo: true, totalCents: true },
+  });
+  return orders.map((order) => ({ ...order, totalCents: Number(order.totalCents) }));
+}

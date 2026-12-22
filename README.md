@@ -1,0 +1,71 @@
+# Vetora Surgical
+
+A Next.js App Router store for veterinary surgical instruments and operating room supplies. The catalog includes 11 products and seven categories, with product inquiries, customer accounts, and checkout by direct bank transfer.
+
+## Run locally
+
+Use Node.js 24 LTS or Node.js 22.13 or later in the 22.x series.
+
+Create a development branch in Neon, then copy `.env.example` to `.env.local`. In Neon's Connect dialog, copy the pooled connection string into `DATABASE_URL` and the direct string into `DIRECT_URL`. Use the same database on both URLs. For local PostgreSQL, both variables can use the same connection string. Set `BETTER_AUTH_SECRET` to a private random value of at least 32 characters to enable accounts and demo checkout.
+
+```bash
+npm ci
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Open http://localhost:3000. Use `npm run lint`, `npm run typecheck`, and `npm run build` to check a release.
+
+Prisma Migrate applies the checked-in schema. The seed inserts the bundled categories and products and preserves existing rows and prices when rerun. The app can build and display the bundled catalog before a database is configured.
+
+## Deployment settings
+
+Copy `.env.example` to `.env.local` for local configuration or set the variables in your hosting environment.
+
+- `SITE_URL` sets the public origin for sitemap entries and share images.
+- `CONTACT_EMAIL`, `CONTACT_PHONE`, and `CONTACT_ADDRESS` populate the contact page and footer. A configured address also enables the Google Maps embed and directions link.
+- `DATABASE_URL` should use Neon's pooled endpoint for app traffic. The app uses `sslmode=verify-full` for Neon hosts to verify the server certificate and hostname. `DIRECT_URL` is for migration and maintenance commands. Apply `npm run db:migrate` before starting the new release. Seed the catalog on a new database with `npm run db:seed`.
+- Inquiries are saved in PostgreSQL. `INQUIRY_WEBHOOK_URL` optionally receives a copy by JSON POST, with `INQUIRY_WEBHOOK_TOKEN` as a bearer token when set. The payload contains `id`, `receivedAt`, `name`, `email`, `phone`, `subject`, and `message`. The form confirms receipt after the database write. The `Inquiry.delivery` field records webhook outcomes for follow-up.
+- Catalog changes appear on subsequent server requests. Set `Product.active` to `false` to unlist an item. Product images follow `public/images/products/<slug>.webp` and `<slug>-detail.webp`.
+
+## Catalog sources and imagery
+
+[Euro Surg](https://eurosurgintl.com/) informed the sequence from featured categories through product listings and details, with company and quality pages and a direct inquiry route. [Elite Vet Products](https://www.elitevetproducts.com/) provided the selected product names and specifications. The supplier page for each entry is linked from its product detail page. The featured selection reflects catalog emphasis and product variety. Supplier sales rankings were unavailable.
+
+Original editorial and illustrative catalog imagery was created with the built-in image generation tool and is stored as WebP under `public/images`. Product gallery detail images are crops of the overview illustrations. The generation briefs were:
+
+- `hero.webp` — A masked clinician in teal scrubs tending to a golden retriever in a modern veterinary operating room, with soft cool light.
+- `instrument-workbench.webp` — Stainless steel instruments neatly arranged on a navy surgical drape, photographed with cool directional light.
+- `veterinary-team.webp` — Two veterinary professionals reviewing an instrument tray in a bright clinical preparation room.
+- `products/` — Coordinated overhead catalog illustrations on pale blue-gray backgrounds, covering steel instruments, barrier textiles, a perforated tray, and bundled instrument sets.
+
+## Checkout and accounts
+
+Local development at `http://localhost:3000` opens a demo store with sample USD prices once PostgreSQL and the auth secret are configured. Add products from their cards or detail pages, adjust quantities in the cart, and sign in or create an account to check out. Billing and shipping can use the same address or separate addresses. Demo orders display a reference and summary without asking for a payment. Password-reset links for demo accounts are written to `.store/mail.jsonl`. Use the link from that local file to complete a reset.
+
+To preview a production build with demo data, set `STORE_DEMO_MODE=1` and `BETTER_AUTH_URL=http://localhost:3000` when starting the server. Use the configured origin in the browser. Demo mode is limited to loopback origins. Keep its accounts and orders on a development database or branch.
+
+Guest and signed-in shoppers use a PostgreSQL cart linked to their browser by an HTTP-only cookie. A cart expires after 30 days. Checkout validates the stored cart and current prices, then records the order and empties the cart in one database transaction. Existing browser carts are imported on the first successful visit after the upgrade.
+
+Passwords require at least eight characters. Customers can save a shipping address in My Account and choose to reuse it for billing. The address form offers searchable countries and subdivisions and formats phone numbers according to the selected flag. Customers can review their address or enter a separate billing address during checkout. Each order keeps its own address details.
+
+For a live store, supply these server environment variables in addition to the website settings above.
+
+- Set `STORE_DEMO_MODE=0`, `BETTER_AUTH_URL` to your HTTPS site origin, and `BETTER_AUTH_SECRET` to a private random secret of at least 32 characters.
+- Set `RESEND_API_KEY` and `AUTH_FROM_EMAIL` to send verification and password-reset emails. Live accounts verify their email before signing in.
+- Set `Product.unitCents` to the live price in integer USD cents. For example, `6400` is USD 64.00. Leave it null for inquiry-only products. If set, the legacy `STORE_PRICES_JSON` variable supplies the whole live price list instead.
+- Set `STORE_SHIPPING_CENTS` to your flat shipping amount, `STORE_TAX_BPS` to your configured merchandise tax rate in basis points, and `STORE_SHIP_TO_COUNTRIES` to your supported two-letter shipping country codes. Zero is an explicit valid value for shipping or tax when it applies. Configure the same shipping and tax rules for the markets enabled here.
+- Set `STORE_BANK_NAME`, `STORE_BANK_ACCOUNT_NAME`, and either `STORE_BANK_ACCOUNT_NUMBER` or `STORE_BANK_IBAN`. Use the optional routing, SWIFT/BIC, and branch fields as applicable. Enter the merchant's own verified account details.
+
+Live checkout uses configured prices and transfer instructions. Customers can revisit an order from My Account. The application records orders as awaiting payment. Transfer receipt and fulfillment are reconciled outside the application using the order reference. The application does not initiate a bank transfer or mark an order paid.
+
+## Import existing records
+
+After migrating the target database, run the import with the path to the old SQLite database, the local inquiry log, or both. Use the old `STORE_DB_PATH` and `INQUIRY_LOG_PATH` values if those paths were customized.
+
+```bash
+npm run db:import -- --sqlite .store/commerce.sqlite --inquiries .inquiries/received.jsonl
+```
+
+Run the import during cutover after writes to SQLite and the inquiry log have stopped. It preserves user IDs, credential hashes, order references, historical prices, and inquiry IDs. Customers sign in again and request fresh links for any outstanding password resets. Repeat runs with the same source records preserve existing rows.

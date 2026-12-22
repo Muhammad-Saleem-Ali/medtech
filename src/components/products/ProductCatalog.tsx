@@ -1,0 +1,48 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { SearchX } from "lucide-react";
+import type { CatalogCategory } from "@/data/categories";
+import type { CatalogProduct } from "@/data/products";
+import { ProductFilters } from "./ProductFilters";
+import { ProductGrid } from "./ProductGrid";
+
+export function ProductCatalog({ products, categories }: { products: CatalogProduct[]; categories: CatalogCategory[] }) {
+  const params = useSearchParams();
+  const category = categories.find(({ id }) => id === params.get("category"))?.id ?? "";
+  const query = (params.get("q") ?? "").slice(0, 100);
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const results = products.filter((product) => {
+    if (category && product.category !== category) return false;
+    const searchable = [product.name, product.slug, product.summary, product.description, product.categoryName].join(" ").toLowerCase();
+    return terms.every((term) => searchable.includes(term));
+  });
+
+  function updateFilters(nextCategory: string, nextQuery: string, addHistory: boolean) {
+    const nextParams = new URLSearchParams(window.location.search);
+    nextParams.delete("focus");
+    if (nextCategory) nextParams.set("category", nextCategory);
+    else nextParams.delete("category");
+    if (nextQuery) nextParams.set("q", nextQuery);
+    else nextParams.delete("q");
+    const url = nextParams.size ? `?${nextParams}` : "/products";
+    if (addHistory) window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
+  }
+
+  return (
+    <>
+      <ProductFilters categories={categories} category={category} query={query} focusSearch={params.get("focus") === "search"}
+        onCategory={(value) => updateFilters(value, query, true)} onQuery={(value) => updateFilters(category, value, false)} />
+      <p className="result-count" role="status">{results.length} {results.length === 1 ? "product" : "products"}</p>
+      {results.length ? <ProductGrid products={results} /> : (
+        <div className="empty-state">
+          <SearchX size={33} aria-hidden="true" />
+          <h3>No products found</h3>
+          <p>Try a different search term or clear your filters.</p>
+          <button className="button button--outline" type="button" onClick={() => updateFilters("", "", true)}>Clear filters</button>
+        </div>
+      )}
+    </>
+  );
+}
