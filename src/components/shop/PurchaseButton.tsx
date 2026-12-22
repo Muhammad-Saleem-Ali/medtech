@@ -12,7 +12,8 @@ export function PurchaseButton({ slug }: { slug: string }) {
   const adding = pendingChange?.type === "add" && pendingChange.slug === slug;
   const [status, setStatus] = useState("");
   const price = getUnitPrice(pricing.prices, slug);
-  if (!pricing.available || !price) return null;
+  if (!price) return null;
+  if (!pricing.available) return <p className="product-price">{formatMoney(price)}</p>;
 
   return (
     <div className="purchase-block">

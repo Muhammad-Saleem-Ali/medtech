@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 const focusAreas = [
   { icon: ShieldCheck, title: "Materials", copy: "Instrument listings identify the materials reported by the supplier, including German stainless steel and tungsten carbide where applicable." },
-  { icon: ListChecks, title: "Configurations", copy: "Compare dimensions, instrument types, and set contents. Use the linked supplier listing to confirm the exact variant you need." },
+  { icon: ListChecks, title: "Configurations", copy: "Compare dimensions, instrument types, and set contents. Use the product specifications and SKUs to identify the variant you need." },
   { icon: Layers3, title: "Reusable supplies", copy: "Product pages identify reusable wraps, gowns, and drapes, with supplier-reported service life where available." },
 ];
 

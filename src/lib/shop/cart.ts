@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
+import { productImageUrl } from "@/data/products";
+import { purchasableProduct } from "@/lib/catalog";
 import { getDatabase } from "@/lib/db";
 import {
   isObject, maxCartLines, maxQuantity, orderIdPattern, parseCartLines, productSlugPattern,
@@ -8,7 +10,11 @@ import {
 
 export const cartCookie = "vetora-cart";
 export const cartLifetimeSeconds = 30 * 24 * 60 * 60;
-const cartSelect = { slug: true, quantity: true, product: { select: { name: true } } } as const;
+const coverPhoto = { select: { id: true }, orderBy: [{ position: "asc" }, { id: "asc" }], take: 1 } satisfies Prisma.Product$imagesArgs;
+const cartSelect = { slug: true, quantity: true, product: { select: {
+  name: true, managed: true, active: true, images: coverPhoto,
+  parent: { select: { slug: true, managed: true, active: true, hasVariants: true, images: coverPhoto } },
+} } } satisfies Prisma.CartItemSelect;
 
 export function cartIdFromCookie(value: string | undefined) {
   return value && orderIdPattern.test(value) ? value : undefined;
@@ -27,8 +33,13 @@ export function parseCartChange(value: unknown): CartChange | undefined {
     value.quantity >= 0 && value.quantity <= maxQuantity) return { type: "set", slug: value.slug, quantity: value.quantity };
 }
 
-function presentCart(items: { slug: string; quantity: number; product: { name: string } }[]): CartItem[] {
-  return items.map(({ slug, quantity, product }) => ({ slug, quantity, name: product.name }));
+function presentCart(items: Prisma.CartItemGetPayload<{ select: typeof cartSelect }>[]): CartItem[] {
+  return items.map(({ slug, quantity, product }) => {
+    const { parent } = product;
+    const visible = product.managed && product.active && (!parent || (parent.managed && parent.active && parent.hasVariants));
+    const photo = visible ? product.images[0] ?? parent?.images[0] : undefined;
+    return { slug, quantity, name: product.name, productSlug: parent?.slug, image: photo ? productImageUrl(photo.id) : undefined };
+  });
 }
 
 export async function readCart(id: string | undefined) {
@@ -54,7 +65,7 @@ async function applyChange(tx: Prisma.TransactionClient, cartId: string, change:
     const { count } = await tx.cart.updateMany({ where: { id: cartId, legacyImported: false }, data: { legacyImported: true } });
     if (count) {
       const [products, existing] = await Promise.all([
-        tx.product.findMany({ where: { slug: { in: change.lines.map(({ slug }) => slug) } }, select: { slug: true } }),
+        tx.product.findMany({ where: { ...purchasableProduct, slug: { in: change.lines.map(({ slug }) => slug) } }, select: { slug: true } }),
         tx.cartItem.count({ where: { cartId } }),
       ]);
       const slugs = new Set(products.map(({ slug }) => slug));
@@ -70,8 +81,8 @@ async function applyChange(tx: Prisma.TransactionClient, cartId: string, change:
     return "saved";
   }
 
-  const product = await tx.product.findUnique({ where: { slug }, select: { active: true } });
-  if (!product?.active) return "unavailable";
+  const product = await tx.product.findFirst({ where: { slug, ...purchasableProduct }, select: { slug: true } });
+  if (!product) return "unavailable";
   const key = { cartId, slug };
   const existing = await tx.cartItem.findUnique({ where: { cartId_slug: key } });
   const quantity = change.type === "add" ? (existing?.quantity ?? 0) + 1 : change.quantity;

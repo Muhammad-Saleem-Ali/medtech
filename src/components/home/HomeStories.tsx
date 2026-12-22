@@ -33,7 +33,7 @@ export function QualityFeature() {
       <ul className="quality-points">
         <li><ShieldCheck size={24} aria-hidden="true" /><div><strong>Materials and construction</strong><p>From German stainless steel to reusable barrier fabrics.</p></div></li>
         <li><Layers3 size={24} aria-hidden="true" /><div><strong>Clear product specifications</strong><p>Compare dimensions, design variants and set contents.</p></div></li>
-        <li><CircleCheck size={24} aria-hidden="true" /><div><strong>Supplier information</strong><p>Every product page includes a link to the original listing.</p></div></li>
+        <li><CircleCheck size={24} aria-hidden="true" /><div><strong>Product resources</strong><p>Find product photos, videos and documents where available.</p></div></li>
       </ul>
     </section>
   );

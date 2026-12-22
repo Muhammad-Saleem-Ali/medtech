@@ -13,8 +13,8 @@ export async function placeOrder(value: unknown): Promise<OrderResult | { signIn
     if (!session) return { signIn: true };
     const input = parseCheckout(value);
     if ("error" in input) return input;
-    const [{ products }, cookieStore] = await Promise.all([getCatalog(), cookies()]);
-    return await recordOrder(session.user, input, getShopPricing(products), cartIdFromCookie(cookieStore.get(cartCookie)?.value));
+    const [{ saleProducts }, cookieStore] = await Promise.all([getCatalog(), cookies()]);
+    return await recordOrder(session.user, input, getShopPricing(saleProducts), cartIdFromCookie(cookieStore.get(cartCookie)?.value));
   } catch {
     console.error("Order could not be recorded.");
     return { error: "We couldn’t confirm the order. Try again, or check your order history." };

@@ -4,7 +4,7 @@ export const minPasswordLength = 8;
 export const maxPasswordLength = 128;
 
 export type CartLine = { slug: string; quantity: number };
-export type CartItem = CartLine & { name: string };
+export type CartItem = CartLine & { name: string; productSlug?: string; image?: string };
 export type CartChange = { type: "add"; slug: string } | { type: "set"; slug: string; quantity: number } | { type: "import"; lines: CartLine[] };
 export type CartStatus = "saved" | "maximum" | "full" | "unavailable";
 export type OrderLine = CartLine & { name: string; unitCents: number };

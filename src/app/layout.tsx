@@ -17,11 +17,11 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { categories, products } = await getCatalog();
+  const { categories, saleProducts } = await getCatalog();
   return (
     <html lang="en">
       <body>
-        <CartProvider pricing={getShopPricing(products)} enabled={!!process.env.DATABASE_URL}>
+        <CartProvider pricing={getShopPricing(saleProducts)} enabled={!!process.env.DATABASE_URL}>
           <Header categories={categories} />
           <main id="main-content" tabIndex={-1}>{children}</main>
           <Footer categories={categories} />

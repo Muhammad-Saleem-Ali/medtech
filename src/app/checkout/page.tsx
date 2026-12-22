@@ -11,8 +11,8 @@ import { requireShopSession } from "@/lib/shop/session";
 export const metadata: Metadata = { title: "Checkout", ...privateMetadata };
 
 export default async function CheckoutPage() {
-  const { products } = await getCatalog();
-  const pricing = getShopPricing(products);
+  const { saleProducts } = await getCatalog();
+  const pricing = getShopPricing(saleProducts);
   const session = pricing.available ? await requireShopSession("/checkout") : undefined;
   const addresses = session ? await getSavedAddresses(session.user.id) : {};
 

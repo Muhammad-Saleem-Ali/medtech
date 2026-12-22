@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { LogOut, PackagePlus } from "lucide-react";
+import { adminConfigured, adminSession } from "@/lib/admin/session";
+import { getDatabase } from "@/lib/db";
+import { formatMoney } from "@/lib/shop/model";
+import { AdminLogin } from "./AdminLogin";
+import { adminLogout } from "./actions";
+
+export default async function AdminPage() {
+  if (!await adminSession()) {
+    return (
+      <section className="shop-panel admin-login">
+        <h1>Admin sign-in</h1>
+        {adminConfigured() ? <AdminLogin /> : <p>Admin sign-in is unavailable.</p>}
+      </section>
+    );
+  }
+
+  const products = await getDatabase().product.findMany({
+    where: { managed: true, parentSlug: null },
+    orderBy: [{ position: "asc" }, { name: "asc" }],
+    select: { slug: true, name: true, sku: true, unitCents: true, hasVariants: true, active: true, category: { select: { name: true } } },
+  });
+
+  return (
+    <section>
+      <header className="admin-heading">
+        <div>
+          <h1>Catalog administration</h1>
+          <p className="shop-note">Create, edit, and publish products for the storefront.</p>
+        </div>
+        <div className="admin-buttons">
+          <Link className="button button--primary" href="/admintech/products/new"><PackagePlus size={17} aria-hidden="true" /> Add product</Link>
+          <form action={adminLogout}><button className="button button--outline" type="submit"><LogOut size={17} aria-hidden="true" /> Sign out</button></form>
+        </div>
+      </header>
+      {products.length ? (
+        <div className="shop-panel admin-table">
+          <table>
+            <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Price</th><th>Status</th><th><span className="sr-only">Edit</span></th></tr></thead>
+            <tbody>{products.map((product) => (
+              <tr key={product.slug}>
+                <th scope="row">{product.name}</th><td>{product.sku}</td><td>{product.category.name}</td>
+                <td>{product.hasVariants ? "By variant" : product.unitCents ? formatMoney(product.unitCents) : "Inquiry only"}</td>
+                <td>{product.active ? "Published" : "Draft"}</td>
+                <td><Link className="text-link" href={`/admintech/products/${product.slug}/edit`} aria-label={`Edit ${product.name}`}>Edit</Link></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      ) : <div className="shop-panel"><h2>No products yet</h2><p className="shop-note">Published products will appear in the storefront.</p></div>}
+    </section>
+  );
+}

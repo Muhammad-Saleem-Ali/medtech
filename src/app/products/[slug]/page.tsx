@@ -4,7 +4,7 @@ import { ProductGrid } from "@/components/products/ProductGrid";
 import { ProductDetails } from "@/components/products/ProductDetails";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { productImage, relatedProducts } from "@/data/products";
+import { relatedProducts } from "@/data/products";
 import { getCatalog } from "@/lib/catalog";
 import { site } from "@/lib/site";
 
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: product.name,
       description: product.summary,
-      ...(site.url ? { images: [{ url: productImage(product), alt: product.name }] } : {}),
+      ...(site.url && product.images[0] ? { images: [{ url: product.images[0], alt: product.name }] } : {}),
     },
   };
 }

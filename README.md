@@ -1,6 +1,6 @@
 # Vetora Surgical
 
-A Next.js App Router store for veterinary surgical instruments and operating room supplies. The catalog includes 11 products and seven categories, with product inquiries, customer accounts, and checkout by direct bank transfer.
+A Next.js App Router store for veterinary surgical instruments and operating room supplies, with an admin-managed catalog, product inquiries, customer accounts, and checkout by direct bank transfer.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ npm run dev
 
 Open http://localhost:3000. Use `npm run lint`, `npm run typecheck`, and `npm run build` to check a release.
 
-Prisma Migrate applies the checked-in schema. The seed inserts the bundled categories and products and preserves existing rows and prices when rerun. The app can build and display the bundled catalog before a database is configured.
+Prisma Migrate applies the checked-in schema. The seed inserts the starter categories and preserves existing rows when rerun. The storefront starts with an empty product catalog until you publish products in the admin portal.
 
 ## Deployment settings
 
@@ -25,9 +25,17 @@ Copy `.env.example` to `.env.local` for local configuration or set the variables
 
 - `SITE_URL` sets the public origin for sitemap entries and share images.
 - `CONTACT_EMAIL`, `CONTACT_PHONE`, and `CONTACT_ADDRESS` populate the contact page and footer. A configured address also enables the Google Maps embed and directions link.
-- `DATABASE_URL` should use Neon's pooled endpoint for app traffic. The app uses `sslmode=verify-full` for Neon hosts to verify the server certificate and hostname. `DIRECT_URL` is for migration and maintenance commands. Apply `npm run db:migrate` before starting the new release. Seed the catalog on a new database with `npm run db:seed`.
+- `DATABASE_URL` should use Neon's pooled endpoint for app traffic. The app uses `sslmode=verify-full` for Neon hosts to verify the server certificate and hostname. `DIRECT_URL` is for migration and maintenance commands. Apply `npm run db:migrate` before starting the new release. To insert the starter categories, run `npm run db:seed`.
 - Inquiries are saved in PostgreSQL. `INQUIRY_WEBHOOK_URL` optionally receives a copy by JSON POST, with `INQUIRY_WEBHOOK_TOKEN` as a bearer token when set. The payload contains `id`, `receivedAt`, `name`, `email`, `phone`, `subject`, and `message`. The form confirms receipt after the database write. The `Inquiry.delivery` field records webhook outcomes for follow-up.
-- Catalog changes appear on subsequent server requests. Set `Product.active` to `false` to unlist an item. Product images follow `public/images/products/<slug>.webp` and `<slug>-detail.webp`.
+- Catalog changes appear on subsequent server requests. Clear **Publish to storefront** in the product editor to unlist an item.
+
+## Admin catalog
+
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env.local` for local development or in Vercel's production environment. Production requires at least 12 password characters. Visit `/admintech` to sign in and manage products. The admin sign-in is separate from customer accounts.
+
+Create a simple product or add variants with their own names, SKUs, prices, positions, and photos. Enter a selling price and optional original price. The discount field calculates the selling price from the original price, and the storefront shows the savings. Enter specifications one per line, with optional labels in `Label: Value` format. Upload up to eight JPEG, PNG, or WebP gallery photos, with up to 3 MB of new files per save. Photos are stored in PostgreSQL. Add HTTPS links for videos and documents. A blank price makes the product or variant inquiry-only.
+
+The public store, carts, and checkout use products published by the admin portal. Previously seeded products remain in PostgreSQL for existing records.
 
 ## Catalog sources and imagery
 
@@ -42,7 +50,7 @@ Original editorial and illustrative catalog imagery was created with the built-i
 
 ## Checkout and accounts
 
-Local development at `http://localhost:3000` opens a demo store with sample USD prices once PostgreSQL and the auth secret are configured. Add products from their cards or detail pages, adjust quantities in the cart, and sign in or create an account to check out. Billing and shipping can use the same address or separate addresses. Demo orders display a reference and summary without asking for a payment. Set `STORE_DEMO_MAIL_PATH=.store/mail.jsonl` to test password recovery using links written to that local file.
+Local development at `http://localhost:3000` opens a demo checkout once PostgreSQL and the auth secret are configured. Publish priced products through the admin portal, add them to the cart, and sign in or create an account to check out. Billing and shipping can use the same address or separate addresses. Demo orders display a reference and summary without asking for a payment. Set `STORE_DEMO_MAIL_PATH=.store/mail.jsonl` to test password recovery using links written to that local file.
 
 To preview a production build with demo data, set `STORE_DEMO_MODE=1` and `BETTER_AUTH_URL=http://localhost:3000` when starting the server. Use the configured origin in the browser. Demo mode is limited to loopback origins. Keep its accounts and orders on a development database or branch.
 

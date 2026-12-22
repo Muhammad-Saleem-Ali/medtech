@@ -1,19 +1,7 @@
-import type { CatalogProduct } from "@/data/products";
-import { getUnitPrice, isCountry, type PriceList, type ShopPricing } from "./model";
+import type { CatalogVariant } from "@/data/products";
+import { isCountry, type PriceList, type ShopPricing } from "./model";
 
-const demoPrices: PriceList = {
-  "metzenbaum-dissecting-scissors": 4000,
-  "barrier-surgeon-gown": 7500,
-  "dental-extraction-kit": 55000,
-  "spay-pack-color-coated": 65000,
-  "kelly-hemostatic-forceps": 6400,
-  "gelpi-retractor": 14500,
-  "olsen-hegar-needle-holder": 11900,
-  "atraumatic-dental-forceps": 18900,
-  "24x24-barrier-pack-wrap": 2500,
-  "patient-drape-lg": 3500,
-  "sterilization-trays-for-instruments": 3600,
-};
+type ProductPrice = Pick<CatalogVariant, "slug" | "unitCents">;
 
 function authUrl() {
   const raw = process.env.BETTER_AUTH_URL || process.env.SITE_URL;
@@ -62,7 +50,7 @@ export function getBankDetails() {
   };
 }
 
-function configuredPrices(products: CatalogProduct[]): PriceList {
+function configuredPrices(products: ProductPrice[]): PriceList {
   const override = process.env.STORE_PRICES_JSON?.trim();
   if (!override) {
     return Object.fromEntries(products.flatMap(({ slug, unitCents }) => unitCents && unitCents > 0 ? [[slug, unitCents]] : []));
@@ -85,16 +73,12 @@ function nonnegativeInteger(value: string | undefined, max: number) {
   return Number.isSafeInteger(number) && number <= max ? number : undefined;
 }
 
-export function getShopPricing(products: CatalogProduct[]): ShopPricing {
+export function getShopPricing(products: ProductPrice[]): ShopPricing {
+  const prices = configuredPrices(products);
   if (isDemoStore()) {
-    const prices = Object.fromEntries(products.flatMap(({ slug, unitCents }) => {
-      const cents = unitCents ?? getUnitPrice(demoPrices, slug);
-      return cents ? [[slug, cents]] : [];
-    }));
     return { prices, shippingCents: 1800, taxBasisPoints: 0, countries: ["US", "GB", "PK", "CA", "AU"], demo: true, available: getAuthSettings().available };
   }
 
-  const prices = configuredPrices(products);
   const shipping = nonnegativeInteger(process.env.STORE_SHIPPING_CENTS, 1_000_000);
   const tax = nonnegativeInteger(process.env.STORE_TAX_BPS, 10_000);
   const countries = [...new Set((process.env.STORE_SHIP_TO_COUNTRIES ?? "").toUpperCase().split(/[\s,]+/).filter(isCountry))];

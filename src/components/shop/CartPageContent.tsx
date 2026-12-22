@@ -2,8 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ShoppingCart, Trash2 } from "lucide-react";
-import { productImage } from "@/data/products";
+import { ImageIcon, ShoppingCart, Trash2 } from "lucide-react";
 import { calculateTotals, formatMoney, getUnitPrice, maxQuantity } from "@/lib/shop/model";
 import { ButtonLink } from "@/components/ui/Button";
 import { LoadingStatus, Spinner } from "@/components/ui/LoadingStatus";
@@ -30,18 +29,18 @@ export function CartPageContent() {
     <div className="shop-grid">
       <section className="shop-panel cart-items" aria-label="Items in your cart">
         {error && <CartRetry />}
-        {lines.map(({ slug, name, quantity }) => {
+        {lines.map(({ slug, name, quantity, productSlug, image }) => {
           const price = getUnitPrice(pricing.prices, slug);
           const change = pendingChange?.type === "set" && pendingChange.slug === slug ? pendingChange : undefined;
           const removing = change?.quantity === 0;
           const updating = !!change && !removing;
           return (
             <article className="cart-line" key={slug}>
-              <Link href={`/products/${slug}`} className="cart-thumb" tabIndex={-1} aria-hidden="true">
-                <Image src={productImage({ slug })} alt="" width={72} height={72} />
+              <Link href={`/products/${productSlug ?? slug}`} className="cart-thumb" tabIndex={-1} aria-hidden="true">
+                {image ? <Image src={image} alt="" width={72} height={72} unoptimized /> : <ImageIcon size={24} />}
               </Link>
               <div className="cart-line-copy">
-                <h2><Link href={`/products/${slug}`}>{name}</Link></h2>
+                <h2><Link href={`/products/${productSlug ?? slug}`}>{name}</Link></h2>
                 <p>{price ? `${formatMoney(price)} each` : "Unavailable for online purchase"}</p>
               </div>
               <label className="cart-quantity">

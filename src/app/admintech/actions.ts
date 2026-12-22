@@ -1,0 +1,40 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { adminSession, signInAdmin, signOutAdmin } from "@/lib/admin/session";
+import { writeProduct } from "@/lib/admin/products";
+
+export async function adminLogin(_previous: string, input: FormData) {
+  const email = input.get("email");
+  const password = input.get("password");
+  if (typeof email !== "string" || typeof password !== "string" || email.length > 254 || password.length > 256) {
+    return "Enter your admin email and password.";
+  }
+  let error: string | undefined;
+  try {
+    error = await signInAdmin(email, password);
+  } catch {
+    return "Couldn’t sign in. Try again.";
+  }
+  if (error) return error;
+  redirect("/admintech");
+}
+
+export async function adminLogout() {
+  await signOutAdmin();
+  redirect("/admintech");
+}
+
+export async function saveProduct(editSlug: string | null, data: FormData) {
+  if (!await adminSession()) return { error: "Your admin session expired. Sign in again." };
+  if (editSlug !== null && (typeof editSlug !== "string" || editSlug.length > 120)) return { error: "Invalid product." };
+  const result = await writeProduct(data, editSlug);
+  if ("slug" in result) {
+    revalidatePath("/admintech");
+    revalidatePath("/");
+    revalidatePath("/products");
+    revalidatePath(`/products/${result.slug}`);
+  }
+  return result;
+}

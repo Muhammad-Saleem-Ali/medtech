@@ -1,0 +1,260 @@
+"use client";
+
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import type { getAdminProduct } from "@/lib/admin/products";
+import { Spinner } from "@/components/ui/LoadingStatus";
+import { saveProduct } from "../actions";
+
+type Product = Awaited<ReturnType<typeof getAdminProduct>>;
+type Variant = {
+  key: string;
+  slug?: string;
+  name?: string;
+  sku?: string | null;
+  unitCents?: number | null;
+  regularCents?: number | null;
+  position: number;
+  imageName?: string;
+  imageId?: string;
+};
+
+function dollars(cents?: number | null) {
+  return cents == null ? "" : (cents / 100).toFixed(2);
+}
+
+function makeSlug(name: string) {
+  return name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120).replace(/-$/, "");
+}
+
+function PriceFields({ priceName, actualName, priceCents, regularCents }: {
+  priceName: string;
+  actualName: string;
+  priceCents?: number | null;
+  regularCents?: number | null;
+}) {
+  const [selling, setSelling] = useState(dollars(priceCents));
+  const [actual, setActual] = useState(dollars(regularCents));
+  const [discount, setDiscount] = useState(regularCents && priceCents && regularCents > priceCents
+    ? String(Math.round((1 - priceCents / regularCents) * 10000) / 100) : "");
+
+  return <>
+    <div className="field"><label htmlFor={priceName}>Price (USD)</label>
+      <input id={priceName} name={priceName} type="number" min="0.01" max="100000" step="0.01" value={selling}
+        onChange={(event) => {
+          const value = event.target.value;
+          setSelling(value);
+          setDiscount(actual && value && Number(actual) >= Number(value)
+            ? String(Math.round((1 - Number(value) / Number(actual)) * 10000) / 100) : "");
+        }} />
+      <p className="shop-note">Leave blank for an inquiry-only product.</p>
+    </div>
+    <div className="field"><label htmlFor={actualName}>Actual price (USD)</label>
+      <input id={actualName} name={actualName} type="number" min="0.01" max="100000" step="0.01" value={actual}
+        onChange={(event) => {
+          const value = event.target.value;
+          setActual(value);
+          setDiscount(value && selling && Number(value) >= Number(selling)
+            ? String(Math.round((1 - Number(selling) / Number(value)) * 10000) / 100) : "");
+        }} />
+      <p className="shop-note">Original price before discount.</p>
+    </div>
+    <div className="field"><label htmlFor={`${priceName}-discount`}>Discount (%)</label>
+      <input id={`${priceName}-discount`} type="number" min="0" max="99.99" step="0.01" value={discount}
+        onChange={(event) => {
+          const value = event.target.value;
+          setDiscount(value);
+          if (actual && value && Number(value) >= 0 && Number(value) < 100) {
+            setSelling((Math.round(Number(actual) * (1 - Number(value) / 100) * 100) / 100).toFixed(2));
+          }
+        }} />
+      <p className="shop-note">Entering a discount calculates the selling price.</p>
+    </div>
+  </>;
+}
+
+export function ProductEditor({ categories, product }: {
+  categories: { id: string; name: string }[];
+  product: Product;
+}) {
+  const router = useRouter();
+  const [name, setName] = useState(product?.name ?? "");
+  const [customSlug, setCustomSlug] = useState<string>();
+  const [hasVariants, setHasVariants] = useState(product?.hasVariants ?? false);
+  const [variants, setVariants] = useState<Variant[]>(() => product?.variants.map((variant) => ({
+    ...variant, key: variant.slug, imageName: variant.images[0]?.fileName, imageId: variant.images[0]?.id,
+  })) ?? []);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  function showError(message: string) {
+    setError(message);
+    const field = message.toLowerCase().includes("specification") ? document.getElementById("product-specs") : null;
+    (field ?? document.querySelector(".admin-save .field-error"))?.scrollIntoView({ behavior: "smooth", block: "center" });
+    field?.focus();
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const data = new FormData(event.currentTarget);
+    const photoBytes = [...data.values()].reduce((sum, value) => sum + (value instanceof File ? value.size : 0), 0);
+    if (photoBytes > 3_000_000) {
+      showError("Keep new uploads under 3 MB per save.");
+      return;
+    }
+    setError("");
+    setSaving(true);
+    try {
+      const result = await saveProduct(product?.slug ?? null, data);
+      if ("error" in result) {
+        showError(result.error ?? "Couldn’t save the product.");
+        setSaving(false);
+      } else {
+        router.push("/admintech");
+        router.refresh();
+      }
+    } catch {
+      showError("Couldn’t save the product. Try again.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <header className="admin-heading">
+        <div>
+          <Link href="/admintech" className="text-link"><ArrowLeft size={16} aria-hidden="true" /> All products</Link>
+          <h1>{product ? "Edit product" : "Create product"}</h1>
+        </div>
+        {product?.active && <Link className="button button--outline" href={`/products/${product.slug}`}>View in store</Link>}
+      </header>
+      <form className="admin-editor" onSubmit={submit}>
+        <input type="hidden" name="revision" value={product?.revision ?? ""} />
+        <section className="shop-panel">
+          <h2>Basic information</h2>
+          <div className="admin-grid">
+            <div className="field"><label htmlFor="product-name">Product name</label>
+              <input id="product-name" name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={160} required /></div>
+            <div className="field"><label htmlFor="product-category">Category</label>
+              <select id="product-category" name="category" defaultValue={product?.categoryId ?? ""} required>
+                <option value="" disabled>Select a category</option>
+                {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </select></div>
+            <div className="field"><label htmlFor="product-slug">URL slug</label>
+              <input id="product-slug" name="slug" value={product?.slug ?? customSlug ?? makeSlug(name)}
+                onChange={(event) => setCustomSlug(event.target.value)} maxLength={120} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" readOnly={!!product} required /></div>
+            <div className="field"><label htmlFor="product-sku">SKU</label>
+              <input id="product-sku" name="sku" defaultValue={product?.sku ?? ""} maxLength={80} required /></div>
+            <div className="field"><label htmlFor="product-type">Product type</label>
+              <select id="product-type" name="type" value={hasVariants ? "variants" : "simple"} onChange={(event) => setHasVariants(event.target.value === "variants")}>
+                <option value="simple">Simple product</option><option value="variants">Product with variants</option>
+              </select></div>
+            <div className="field"><label htmlFor="product-position">Position</label>
+              <input id="product-position" name="position" type="number" min={0} max={9999} defaultValue={product?.position ?? 0} required /></div>
+            {!hasVariants && <PriceFields priceName="price" actualName="actualPrice"
+              priceCents={product?.unitCents} regularCents={product?.regularCents} />}
+          </div>
+          <div className="admin-flags">
+            <label><input type="checkbox" name="surgicalSet" defaultChecked={product?.surgicalSet} /> Surgical set</label>
+            <label><input type="checkbox" name="promotional" defaultChecked={product?.promotional} /> Promotion</label>
+            <label><input type="checkbox" name="featured" defaultChecked={product?.featured} /> Feature on homepage</label>
+          </div>
+        </section>
+
+        <section className="shop-panel">
+          <h2>Product details</h2>
+          <div className="admin-grid">
+            <div className="field admin-full"><label htmlFor="product-summary">Short description</label>
+              <textarea id="product-summary" name="summary" rows={2} maxLength={400} defaultValue={product?.summary} required /></div>
+            <div className="field admin-full"><label htmlFor="product-description">Full description</label>
+              <textarea id="product-description" name="description" rows={5} maxLength={12000} defaultValue={product?.description} required /></div>
+            <div className="field"><label htmlFor="product-features">Key features</label>
+              <textarea id="product-features" name="features" placeholder="One feature per line" maxLength={3500} defaultValue={product?.features.join("\n")} /></div>
+            <div className="field"><label htmlFor="product-specs">Specifications</label>
+              <textarea id="product-specs" name="specifications" placeholder="Material: Stainless steel" maxLength={4500}
+                aria-describedby="product-specs-help" defaultValue={product?.specifications.map(([label, value]) => `${label}: ${value}`).join("\n")} />
+              <p className="shop-note" id="product-specs-help">Optional. Add one detail per line. Use Material: Stainless steel for a labeled detail.</p>
+              {error.toLowerCase().includes("specification") && <p className="field-error" role="alert">{error}</p>}
+            </div>
+          </div>
+        </section>
+
+        <section className="shop-panel">
+          <h2>Photos and files</h2>
+          {!!product?.images.length && <div className="admin-photo-list">
+            {product.images.map(({ id, fileName }, index) => (
+              <div key={id}>
+                <Image src={`/admintech/images/${id}`} alt="" width={64} height={56} unoptimized />
+                <span>{fileName}</span>
+                <label><input type="radio" name="cover" value={id} defaultChecked={index === 0} /> Cover photo</label>
+                <label><input type="checkbox" name="removePhoto" value={id} /> Remove</label>
+              </div>
+            ))}
+            <label><input type="radio" name="cover" value="new" /> Use the first new photo as cover</label>
+          </div>}
+          <div className="admin-grid">
+            <div className="field admin-full"><label htmlFor="product-photos">Upload photos</label>
+              <input id="product-photos" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple />
+              <p className="shop-note">Up to 8 gallery photos. JPEG, PNG or WebP. New photos and variant images can total up to 3 MB per save.</p></div>
+            <div className="field"><label htmlFor="product-videos">Video links</label>
+              <textarea id="product-videos" name="videoLinks" placeholder="One HTTPS link per line" maxLength={4500} defaultValue={product?.videoLinks.join("\n")} /></div>
+            <div className="field"><label htmlFor="product-documents">PDF and document links</label>
+              <textarea id="product-documents" name="documentLinks" placeholder="One HTTPS link per line" maxLength={4500} defaultValue={product?.documentLinks.join("\n")} /></div>
+          </div>
+        </section>
+
+        {hasVariants && <section className="shop-panel">
+          <div className="admin-section-heading">
+            <h2>Variants</h2>
+            <button className="button button--outline" type="button" disabled={variants.length >= 12}
+              onClick={() => setVariants([...variants, { key: crypto.randomUUID(), position: variants.length }])}>
+              <Plus size={17} aria-hidden="true" /> Add variant
+            </button>
+          </div>
+          {!variants.length && <p className="shop-note">Add at least one variant with its own SKU.</p>}
+          {variants.map((variant, index) => (
+            <fieldset className="admin-variant" key={variant.key}>
+              <legend>Variant {index + 1}</legend>
+              <input type="hidden" name="variantRow" value={variant.key} />
+              <input type="hidden" name={`id-${variant.key}`} value={variant.slug ?? ""} />
+              <div className="admin-grid">
+                <div className="field"><label htmlFor={`name-${variant.key}`}>Name</label>
+                  <input id={`name-${variant.key}`} name={`name-${variant.key}`} defaultValue={variant.name} maxLength={160} required /></div>
+                <div className="field"><label htmlFor={`sku-${variant.key}`}>SKU</label>
+                  <input id={`sku-${variant.key}`} name={`sku-${variant.key}`} defaultValue={variant.sku ?? ""} maxLength={80} required /></div>
+                <PriceFields priceName={`price-${variant.key}`} actualName={`actual-price-${variant.key}`}
+                  priceCents={variant.unitCents} regularCents={variant.regularCents} />
+                <div className="field"><label htmlFor={`position-${variant.key}`}>Position</label>
+                  <input id={`position-${variant.key}`} name={`position-${variant.key}`} type="number" min={0} max={9999} defaultValue={variant.position} required /></div>
+                <div className="field admin-full"><label htmlFor={`photo-${variant.key}`}>Variant photo</label>
+                  <input id={`photo-${variant.key}`} name={`photo-${variant.key}`} type="file" accept="image/jpeg,image/png,image/webp" />
+                  {variant.imageId && <div className="admin-photo-list">
+                    <Image src={`/admintech/images/${variant.imageId}`} alt="" width={64} height={56} unoptimized />
+                    <label className="admin-inline"><input type="checkbox" name={`remove-photo-${variant.key}`} /> Remove {variant.imageName}</label>
+                  </div>}</div>
+              </div>
+              <button className="text-link" type="button" onClick={() => setVariants(variants.filter(({ key }) => key !== variant.key))}>
+                <Trash2 size={16} aria-hidden="true" /> Remove variant
+              </button>
+            </fieldset>
+          ))}
+        </section>}
+
+        <div className="shop-panel admin-save">
+          {error && !error.toLowerCase().includes("specification") && <p className="field-error" role="alert">{error}</p>}
+          <div className="admin-section-heading">
+            <label><input type="checkbox" name="published" defaultChecked={product?.active ?? true} /> Publish to storefront</label>
+            <button className="button button--primary" type="submit" disabled={saving}>
+              {saving ? <><Spinner /> Saving…</> : <><Save size={17} aria-hidden="true" /> Save product</>}
+            </button>
+          </div>
+        </div>
+      </form>
+    </>
+  );
+}

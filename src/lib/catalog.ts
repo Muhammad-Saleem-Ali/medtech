@@ -1,37 +1,56 @@
 import { cache } from "react";
 import { connection } from "next/server";
 import { categories, type CatalogCategory } from "@/data/categories";
-import { products, type CatalogProduct } from "@/data/products";
+import { productImageUrl, type CatalogProduct, type CatalogVariant } from "@/data/products";
+import type { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "./db";
 
-type Catalog = { categories: CatalogCategory[]; products: CatalogProduct[] };
+type Catalog = { categories: CatalogCategory[]; products: CatalogProduct[]; saleProducts: CatalogVariant[] };
+const productOrder = [{ position: "asc" }, { slug: "asc" }] as const;
+const images = { select: { id: true }, orderBy: [{ position: "asc" }, { id: "asc" }] } as const;
+export const publishedProduct = {
+  managed: true, active: true,
+  OR: [{ parentSlug: null }, { parent: { managed: true, active: true, hasVariants: true } }],
+} satisfies Prisma.ProductWhereInput;
+export const purchasableProduct = { ...publishedProduct, hasVariants: false } satisfies Prisma.ProductWhereInput;
 
 export const getCatalog = cache(async (): Promise<Catalog> => {
   await connection();
-  if (!process.env.DATABASE_URL) {
-    return {
-      categories: categories.map(({ id, name, description }) => ({ id, name, description })),
-      products: products.map((product, index) => ({
-        ...product,
-        categoryName: categories.find(({ id }) => id === product.category)?.name ?? "",
-        featured: index < 4,
-        unitCents: null,
-      })),
-    };
-  }
+  const defaultCategories = categories.map(({ id, name, description }) => ({ id, name, description }));
+  if (!process.env.DATABASE_URL) return { categories: defaultCategories, products: [], saleProducts: [] };
 
   const db = getDatabase();
   const [sections, items] = await Promise.all([
     db.category.findMany({ orderBy: [{ position: "asc" }, { id: "asc" }], select: { id: true, name: true, description: true } }),
-    db.product.findMany({ where: { active: true }, orderBy: [{ position: "asc" }, { slug: "asc" }], include: { category: { select: { name: true } } } }),
+    db.product.findMany({
+      where: { managed: true, active: true, parentSlug: null },
+      orderBy: [...productOrder],
+      include: {
+        category: { select: { name: true } },
+        images: { ...images, orderBy: [...images.orderBy] },
+        variants: {
+          where: { managed: true, active: true },
+          orderBy: [...productOrder],
+          select: { slug: true, name: true, sku: true, unitCents: true, regularCents: true, images: { ...images, orderBy: [...images.orderBy] } },
+        },
+      },
+    }),
   ]);
-
-  return {
-    categories: sections,
-    products: items.map(({ slug, name, categoryId, category, summary, description, features, specifications, supplierPath, featured, unitCents }) => ({
-      slug, name, category: categoryId, categoryName: category.name, summary, description, features,
-      specifications: specifications as CatalogProduct["specifications"],
-      supplierPath: supplierPath ?? undefined, featured, unitCents,
+  const products = items.map(({ categoryId, category, images: photos, variants, specifications, ...details }) => ({
+    slug: details.slug, name: details.name, sku: details.sku, category: categoryId, categoryName: category.name,
+    summary: details.summary, description: details.description, features: details.features, featured: details.featured,
+    surgicalSet: details.surgicalSet, promotional: details.promotional, hasVariants: details.hasVariants,
+    videoLinks: details.videoLinks, documentLinks: details.documentLinks, unitCents: details.unitCents, regularCents: details.regularCents,
+    specifications: specifications as CatalogProduct["specifications"],
+    images: photos.map(({ id }) => productImageUrl(id)),
+    variants: variants.map(({ images: variantPhotos, ...variant }) => ({
+      ...variant, images: variantPhotos.map(({ id }) => productImageUrl(id)),
     })),
+  }));
+  const storedCategories = new Set(sections.map(({ id }) => id));
+  return {
+    categories: [...sections, ...defaultCategories.filter(({ id }) => !storedCategories.has(id))],
+    products,
+    saleProducts: products.flatMap((product) => product.hasVariants ? product.variants : [product]),
   };
 });

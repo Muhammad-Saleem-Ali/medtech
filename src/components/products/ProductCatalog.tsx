@@ -14,7 +14,8 @@ export function ProductCatalog({ products, categories }: { products: CatalogProd
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const results = products.filter((product) => {
     if (category && product.category !== category) return false;
-    const searchable = [product.name, product.slug, product.summary, product.description, product.categoryName].join(" ").toLowerCase();
+    const searchable = [product.name, product.slug, product.sku, product.summary, product.description, product.categoryName,
+      ...product.variants.flatMap(({ name, sku }) => [name, sku])].join(" ").toLowerCase();
     return terms.every((term) => searchable.includes(term));
   });
 

@@ -1,7 +1,9 @@
 import { Prisma } from "@/generated/prisma/client";
+import { purchasableProduct } from "@/lib/catalog";
 import { getDatabase } from "@/lib/db";
 import { parseAddress } from "./addresses";
 import { lockCart } from "./cart";
+import { getShopPricing } from "./config";
 import {
   calculateTotals, getUnitPrice, isObject, orderIdPattern, parseCartLines,
   type Address, type CartLine, type OrderLine, type ShopPricing, type Totals,
@@ -63,18 +65,26 @@ export async function recordOrder(
       if (!pricing.countries.includes(input.shipping.country)) return { error: "We don’t currently ship to the selected shipping country." };
       if (!hasCart) return { error: "Your cart has expired. Open your cart to review your items." };
 
-      const items = await tx.cartItem.findMany({ where: { cartId }, include: { product: { select: { active: true, name: true } } } });
+      const items = await tx.cartItem.findMany({ where: { cartId }, select: { slug: true, quantity: true } });
       const bySlug = new Map(items.map((item) => [item.slug, item]));
       const changed = { error: "Your cart changed. Review the updated items before placing your order." };
       if (items.length !== input.lines.length) return changed;
+
+      const products = await tx.product.findMany({
+        where: { ...purchasableProduct, slug: { in: items.map(({ slug }) => slug) } },
+        select: { slug: true, name: true, unitCents: true },
+      });
+      const productBySlug = new Map(products.map((product) => [product.slug, product]));
+      const prices = getShopPricing(products).prices;
 
       const lines: OrderLine[] = [];
       for (const line of input.lines) {
         const item = bySlug.get(line.slug);
         if (item?.quantity !== line.quantity) return changed;
-        const unitCents = getUnitPrice(pricing.prices, line.slug);
-        if (!item.product.active || !unitCents) return { error: "An item in your cart is unavailable. Review your cart before continuing." };
-        lines.push({ ...line, name: item.product.name, unitCents });
+        const product = productBySlug.get(line.slug);
+        const unitCents = getUnitPrice(prices, line.slug);
+        if (!product || !unitCents) return { error: "An item in your cart is unavailable. Review your cart before continuing." };
+        lines.push({ ...line, name: product.name, unitCents });
       }
 
       const subtotal = lines.reduce((sum, line) => sum + line.unitCents * line.quantity, 0);

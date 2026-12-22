@@ -11,7 +11,8 @@ export function CatalogPurchase({ slug, name }: { slug: string; name: string }) 
   const adding = pendingChange?.type === "add" && pendingChange.slug === slug;
   const [status, setStatus] = useState<CartStatus | "idle" | "error">("idle");
   const price = getUnitPrice(pricing.prices, slug);
-  if (!pricing.available || !price) return null;
+  if (!price) return null;
+  if (!pricing.available) return <div className="catalog-purchase"><span className="catalog-price">{formatMoney(price)}</span></div>;
 
   return (
     <div className="catalog-purchase">
