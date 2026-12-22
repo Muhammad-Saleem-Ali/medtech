@@ -27,33 +27,39 @@ function makeAuth() {
   const settings = getAuthSettings();
   if (!settings.available) throw new Error("Account settings are incomplete.");
 
-  const demoMailPath = settings.demo ? resolve(/* turbopackIgnore: true */ process.env.STORE_DEMO_MAIL_PATH || ".store/mail.jsonl") : undefined;
+  const demoMailPath = settings.demoMailPath
+    ? resolve(/* turbopackIgnore: true */ settings.demoMailPath)
+    : undefined;
+  const requireEmailVerification = settings.emailEnabled && !settings.demo;
   return betterAuth({
     appName: "Vetora Surgical",
     baseURL: settings.origin,
     database: prismaAdapter(getDatabase(), { provider: "postgresql", transaction: true }),
     secret: settings.secret,
+    disabledPaths: settings.emailEnabled ? undefined : [
+      "/request-password-reset", "/reset-password", "/send-verification-email", "/verify-email",
+    ],
     emailAndPassword: {
       enabled: true,
       minPasswordLength,
       maxPasswordLength,
-      requireEmailVerification: !settings.demo,
+      requireEmailVerification,
       resetPasswordTokenExpiresIn: 30 * 60,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: ({ user, url }) => sendAuthEmail(
+      sendResetPassword: settings.emailEnabled ? ({ user, url }) => sendAuthEmail(
         user.email, "Reset your Vetora Surgical password",
         `Use this link within 30 minutes to choose a new password:\n\n${url}\n\nIf you didn’t request this, you can ignore this email.`,
         demoMailPath,
-      ),
+      ) : undefined,
     },
-    emailVerification: {
+    emailVerification: requireEmailVerification ? {
       sendOnSignIn: true,
       sendVerificationEmail: ({ user, url }) => sendAuthEmail(
         user.email, "Verify your Vetora Surgical email address",
         `Verify your email address to finish setting up your Vetora Surgical account:\n\n${url}`,
         demoMailPath,
       ),
-    },
+    } : undefined,
     rateLimit: { enabled: !settings.demo, storage: "database" },
     advanced: { backgroundTasks: { handler: (task) => after(() => task) } },
   });

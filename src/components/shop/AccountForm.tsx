@@ -16,11 +16,12 @@ const content = {
   reset: { action: "Save New Password", pending: "Saving…", description: `Choose a password with at least ${minPasswordLength} characters.` },
 };
 
-export function AccountForm({ mode, destination = "/account", token, demo }: {
+export function AccountForm({ mode, destination = "/account", token, demo, canResetPassword = false }: {
   mode: Mode;
   destination?: string;
   token?: string;
   demo: boolean;
+  canResetPassword?: boolean;
 }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -114,7 +115,7 @@ export function AccountForm({ mode, destination = "/account", token, demo }: {
           )}
           {newPassword && <div className="field"><label htmlFor="account-confirm">Confirm password</label>
             <input id="account-confirm" name="confirm" type="password" autoComplete="new-password" minLength={minPasswordLength} maxLength={maxPasswordLength} required /></div>}
-          {mode === "login" && <Link className="text-link" href="/forgot-password">Forgot password?</Link>}
+          {mode === "login" && canResetPassword && <Link className="text-link" href="/forgot-password">Forgot password?</Link>}
           {error && <p className="field-error" role="alert">{error}</p>}
           <button className="button button--primary" type="submit" disabled={busy} aria-busy={busy}>
             {busy ? details.pending : details.action}{busy ? <Spinner /> : <ArrowRight size={17} aria-hidden="true" />}

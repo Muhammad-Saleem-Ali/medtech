@@ -42,7 +42,7 @@ Original editorial and illustrative catalog imagery was created with the built-i
 
 ## Checkout and accounts
 
-Local development at `http://localhost:3000` opens a demo store with sample USD prices once PostgreSQL and the auth secret are configured. Add products from their cards or detail pages, adjust quantities in the cart, and sign in or create an account to check out. Billing and shipping can use the same address or separate addresses. Demo orders display a reference and summary without asking for a payment. Password-reset links for demo accounts are written to `.store/mail.jsonl`. Use the link from that local file to complete a reset.
+Local development at `http://localhost:3000` opens a demo store with sample USD prices once PostgreSQL and the auth secret are configured. Add products from their cards or detail pages, adjust quantities in the cart, and sign in or create an account to check out. Billing and shipping can use the same address or separate addresses. Demo orders display a reference and summary without asking for a payment. Set `STORE_DEMO_MAIL_PATH=.store/mail.jsonl` to test password recovery using links written to that local file.
 
 To preview a production build with demo data, set `STORE_DEMO_MODE=1` and `BETTER_AUTH_URL=http://localhost:3000` when starting the server. Use the configured origin in the browser. Demo mode is limited to loopback origins. Keep its accounts and orders on a development database or branch.
 
@@ -53,7 +53,7 @@ Passwords require at least eight characters. Customers can save a shipping addre
 For a live store, supply these server environment variables in addition to the website settings above.
 
 - Set `STORE_DEMO_MODE=0`, `BETTER_AUTH_URL` to your HTTPS site origin, and `BETTER_AUTH_SECRET` to a private random secret of at least 32 characters.
-- Set `RESEND_API_KEY` and `AUTH_FROM_EMAIL` to send verification and password-reset emails. Live accounts verify their email before signing in.
+- `RESEND_API_KEY` and `AUTH_FROM_EMAIL` are optional. Setting both requires email verification and enables password recovery. With either value missing, customers sign in with their email address and password, and password recovery is hidden.
 - Set `Product.unitCents` to the live price in integer USD cents. For example, `6400` is USD 64.00. Leave it null for inquiry-only products. If set, the legacy `STORE_PRICES_JSON` variable supplies the whole live price list instead.
 - Set `STORE_SHIPPING_CENTS` to your flat shipping amount, `STORE_TAX_BPS` to your configured merchandise tax rate in basis points, and `STORE_SHIP_TO_COUNTRIES` to your supported two-letter shipping country codes. Zero is an explicit valid value for shipping or tax when it applies. Configure the same shipping and tax rules for the markets enabled here.
 - Set `STORE_BANK_NAME`, `STORE_BANK_ACCOUNT_NAME`, and either `STORE_BANK_ACCOUNT_NUMBER` or `STORE_BANK_IBAN`. Use the optional routing, SWIFT/BIC, and branch fields as applicable. Enter the merchant's own verified account details.

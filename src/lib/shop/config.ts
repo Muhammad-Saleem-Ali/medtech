@@ -38,10 +38,13 @@ export function getAuthSettings() {
   const url = authUrl();
   const secret = process.env.BETTER_AUTH_SECRET;
   const origin = url?.origin ?? (demo ? "http://localhost:3000" : undefined);
-  const mail = !!(process.env.RESEND_API_KEY && process.env.AUTH_FROM_EMAIL);
+  const demoMailPath = demo ? process.env.STORE_DEMO_MAIL_PATH?.trim() : undefined;
+  const emailEnabled = demo
+    ? !!demoMailPath
+    : !!(process.env.RESEND_API_KEY?.trim() && process.env.AUTH_FROM_EMAIL?.trim());
   const available = !!process.env.DATABASE_URL && !!secret && secret.length >= 32 &&
-    (demo || (url?.protocol === "https:" && mail));
-  return { demo, origin, secret, available };
+    (demo || url?.protocol === "https:");
+  return { demo, demoMailPath, emailEnabled, origin, secret, available };
 }
 
 export function getBankDetails() {
