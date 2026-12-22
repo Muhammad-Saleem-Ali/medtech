@@ -395,6 +395,11 @@ select:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 3px
 .account-fields { display: grid; gap: 14px; margin-top: 17px; }
 .account-fields .button { margin-top: 3px; }
 .account-fields .shop-note { margin-top: 4px; font-size: 12px; }
+.password-input { position: relative; }
+.password-input input { padding-inline-end: 48px; }
+.password-input input::-ms-reveal { display: none; }
+.password-input .icon-button { position: absolute; inset-inline-end: 3px; inset-block-start: 50%; width: 40px; height: 40px; border-radius: 6px; transform: translateY(-50%); }
+.password-input .icon-button:focus-visible { outline-offset: -3px; }
 .auth-links { margin-top: 16px; color: var(--muted); font-size: 14px; }
 .auth-links .text-link { display: inline; }
 .auth-message { margin-block: 9px; border: 1px solid #c6e2e2; border-radius: 7px; padding: 9px 11px; background: #e3f1f0; color: var(--teal-ink); font-size: 14px; }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Spinner } from "@/components/ui/LoadingStatus";
 import { authClient } from "@/lib/shop/auth-client";
@@ -15,6 +15,41 @@ const content = {
   forgot: { action: "Send Reset Link", pending: "Sending…", description: "Enter the email address associated with your account." },
   reset: { action: "Save New Password", pending: "Saving…", description: `Choose a password with at least ${minPasswordLength} characters.` },
 };
+
+function authErrorMessage({ message, status }: { message?: unknown; status: number }, fallback: string) {
+  if (status >= 400 && status < 500 && typeof message === "string" && message.trim()) return message;
+  if (status === 429) return "Too many attempts. Wait a moment and try again.";
+  return fallback;
+}
+
+function PasswordField({ id, name, label, newPassword, hint }: {
+  id: string;
+  name: string;
+  label: string;
+  newPassword: boolean;
+  hint?: string;
+}) {
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="password-input">
+        <input id={id} name={name} type={visible ? "text" : "password"} required
+          autoComplete={newPassword ? "new-password" : "current-password"}
+          minLength={newPassword ? minPasswordLength : undefined} maxLength={maxPasswordLength}
+          aria-describedby={hint ? `${id}-hint` : undefined} />
+        <button className="icon-button" type="button" aria-controls={id}
+          aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          onClick={() => setVisible((previous) => !previous)}>
+          <Icon size={18} aria-hidden="true" />
+        </button>
+      </div>
+      {hint && <p className="shop-note" id={`${id}-hint`}>{hint}</p>}
+    </div>
+  );
+}
 
 export function AccountForm({ mode, destination = "/account", token, demo, canResetPassword = false }: {
   mode: Mode;
@@ -55,8 +90,7 @@ export function AccountForm({ mode, destination = "/account", token, demo, canRe
       if (mode === "login") {
         const result = await authClient.signIn.email({ email, password, callbackURL: destination });
         if (!result.error) window.location.assign(destination);
-        else if (result.error.code === "EMAIL_NOT_VERIFIED") setError("Check your inbox for the verification link, then sign in again.");
-        else setError(result.error.status === 429 ? "Too many attempts. Wait a moment and try again." : "We couldn’t sign you in. Check your email and password.");
+        else setError(authErrorMessage(result.error, "We couldn’t sign you in. Check your email and password."));
       } else if (signingUp) {
         const name = String(data.get("name") ?? "").trim();
         if (!name) {
@@ -64,7 +98,7 @@ export function AccountForm({ mode, destination = "/account", token, demo, canRe
           return;
         }
         const result = await authClient.signUp.email({ email, password, name, callbackURL: loginHref });
-        if (result.error) setError(result.error.status === 429 ? "Too many attempts. Wait a moment and try again." : "We couldn’t create the account. Check your email and password, or try signing in.");
+        if (result.error) setError(authErrorMessage(result.error, "We couldn’t create the account. Check your email and password, or try signing in."));
         else if (result.data?.token) window.location.assign(destination);
         else setMessage("Check your inbox for the verification link. Then sign in to continue.");
       } else if (mode === "forgot") {
@@ -104,17 +138,12 @@ export function AccountForm({ mode, destination = "/account", token, demo, canRe
           {!resetting && <div className="field"><label htmlFor="account-email">Email address</label>
             <input id="account-email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>}
           {mode !== "forgot" && (
-            <div className="field">
-              <label htmlFor="account-password">{resetting ? "New password" : "Password"}</label>
-              <input id="account-password" name="password" type="password" required
-                autoComplete={newPassword ? "new-password" : "current-password"}
-                minLength={newPassword ? minPasswordLength : undefined} maxLength={maxPasswordLength}
-                aria-describedby={signingUp ? "password-format" : undefined} />
-              {signingUp && <p className="shop-note" id="password-format">Use at least {minPasswordLength} characters.</p>}
-            </div>
+            <PasswordField id="account-password" name="password" label={resetting ? "New password" : "Password"}
+              newPassword={newPassword} hint={signingUp ? `Use at least ${minPasswordLength} characters.` : undefined} />
           )}
-          {newPassword && <div className="field"><label htmlFor="account-confirm">Confirm password</label>
-            <input id="account-confirm" name="confirm" type="password" autoComplete="new-password" minLength={minPasswordLength} maxLength={maxPasswordLength} required /></div>}
+          {newPassword && (
+            <PasswordField id="account-confirm" name="confirm" label="Confirm password" newPassword />
+          )}
           {mode === "login" && canResetPassword && <Link className="text-link" href="/forgot-password">Forgot password?</Link>}
           {error && <p className="field-error" role="alert">{error}</p>}
           <button className="button button--primary" type="submit" disabled={busy} aria-busy={busy}>
