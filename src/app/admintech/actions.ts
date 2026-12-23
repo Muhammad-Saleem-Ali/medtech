@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminSession, signInAdmin, signOutAdmin } from "@/lib/admin/session";
 import { writeProduct } from "@/lib/admin/products";
+import { writeCategory } from "@/lib/admin/categories";
 
 export async function adminLogin(_previous: string, input: FormData) {
   const email = input.get("email");
@@ -35,6 +36,19 @@ export async function saveProduct(editSlug: string | null, data: FormData) {
     revalidatePath("/");
     revalidatePath("/products");
     revalidatePath(`/products/${result.slug}`);
+  }
+  return result;
+}
+
+export async function saveCategory(editId: string | null, data: FormData) {
+  if (!await adminSession()) return { error: "Your admin session expired. Sign in again." };
+  if (editId !== null && (typeof editId !== "string" || editId.length > 100)) return { error: "Invalid category." };
+  const result = await writeCategory(data, editId);
+  if ("id" in result) {
+    revalidatePath("/admintech");
+    revalidatePath("/");
+    revalidatePath("/products");
+    revalidatePath(`/admintech/categories/${result.id}/edit`);
   }
   return result;
 }

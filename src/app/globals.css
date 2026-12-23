@@ -1334,6 +1334,14 @@ html { scroll-behavior: auto; }
 .site-footer .footer-grid a:hover { color: #b4d9ee; }
 .footer-bottom { border-top-color: #dcebf430; }
 
+.admin-category-cell { display: inline-flex; align-items: center; gap: 12px; min-width: 150px; }
+.admin-category-cell img { width: 54px; height: 44px; border-radius: 5px; object-fit: contain; background: #edf4f8; }
+.admin-category-preview { display: flex; align-items: center; gap: 16px; margin: 16px 0; color: var(--muted); }
+.admin-category-preview img { width: 180px; height: 130px; border: 1px solid var(--line); border-radius: 7px; object-fit: contain; background: #edf4f8; }
+.admin-category-preview span { overflow-wrap: anywhere; }
+.admin-editor .admin-inline { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; }
+.admin-editor .admin-inline input { width: auto; min-height: 0; }
+
 .catalog-section { padding-block: 64px 96px; }
 .catalog-toolbar { align-items: end; margin-bottom: 24px; }
 .catalog-toolbar h2 { font-size: clamp(1.9rem, 3vw, 2.45rem); }

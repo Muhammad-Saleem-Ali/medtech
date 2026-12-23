@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogOut, PackagePlus } from "lucide-react";
+import { FolderPlus, LogOut, PackagePlus } from "lucide-react";
 import { adminConfigured, adminSession } from "@/lib/admin/session";
 import { getDatabase } from "@/lib/db";
 import { formatMoney } from "@/lib/shop/model";
@@ -27,10 +27,11 @@ export default async function AdminPage() {
       <header className="admin-heading">
         <div>
           <h1>Catalog administration</h1>
-          <p className="shop-note">Create, edit, and publish products for the storefront.</p>
+          <p className="shop-note">Create, edit, and publish products and categories for the storefront.</p>
         </div>
         <div className="admin-buttons">
           <Link className="button button--primary" href="/admintech/products/new"><PackagePlus size={17} aria-hidden="true" /> Add product</Link>
+          <Link className="button button--outline" href="/admintech/categories"><FolderPlus size={17} aria-hidden="true" /> Manage categories</Link>
           <form action={adminLogout}><button className="button button--outline" type="submit"><LogOut size={17} aria-hidden="true" /> Sign out</button></form>
         </div>
       </header>

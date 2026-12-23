@@ -111,20 +111,32 @@ model AdminSession {
 }
 
 model Category {
-  id          String    @id
-  name        String
-  description String
-  position    Int       @default(0)
-  products    Product[]
+  id              String    @id
+  name            String
+  description     String
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String[]  @default([])
+  position        Int       @default(0)
+  active          Boolean   @default(true)
+  imagePath       String?
+  imageFileName   String?
+  imageMimeType   String?
+  imageContent    Bytes?
+  updatedAt       DateTime? @updatedAt
+  products        Product[]
 }
 
 model Product {
-  slug           String     @id
-  name           String
-  categoryId     String
-  category       Category   @relation(fields: [categoryId], references: [id])
-  summary        String
-  description    String
+  slug            String     @id
+  name            String
+  categoryId      String
+  category        Category   @relation(fields: [categoryId], references: [id])
+  summary         String
+  description     String
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String[]   @default([])
   features       String[]
   specifications Json
   supplierPath   String?

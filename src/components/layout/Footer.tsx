@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
-import { homeCategories, homeCategoryHref } from "@/data/homeCategories";
+import { homeCategoryHref } from "@/data/homeCategories";
+import type { CatalogCategory } from "@/data/categories";
 import { site } from "@/lib/site";
 import { Brand } from "./Brand";
 
-export function Footer() {
+export function Footer({ categories }: { categories: CatalogCategory[] }) {
   return (
     <footer className="site-footer">
       <svg className="footer-wave" viewBox="0 0 1440 38" preserveAspectRatio="none" aria-hidden="true">
@@ -19,7 +20,7 @@ export function Footer() {
           </div>
           <div>
             <h2>Shop</h2>
-            {homeCategories.map(({ id, name }) => <Link href={homeCategoryHref(id)} key={id}>{name}</Link>)}
+            {categories.map(({ id, name }) => <Link href={homeCategoryHref(id)} key={id}>{name}</Link>)}
           </div>
           <div>
             <h2>Customer Support</h2>

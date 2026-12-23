@@ -16,13 +16,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [{ slug }, { products }] = await Promise.all([params, getCatalog()]);
   const product = products.find((item) => item.slug === slug);
   if (!product) return {};
+  const title = product.metaTitle || product.name;
+  const description = product.metaDescription || product.summary;
 
   return {
-    title: product.name,
-    description: product.summary,
+    title: product.metaTitle ? { absolute: title } : title,
+    description,
+    keywords: product.metaKeywords,
+    alternates: { canonical: `/products/${product.slug}` },
     openGraph: {
-      title: product.name,
-      description: product.summary,
+      title,
+      description,
       ...(site.url && product.images[0] ? { images: [{ url: product.images[0], alt: product.name }] } : {}),
     },
   };

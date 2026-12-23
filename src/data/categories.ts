@@ -7,7 +7,15 @@ export const categories = [
   { id: "sterilization-trays", name: "Sterilization Trays", icon: Box, description: "Perforated trays for supply organization." },
 ] as const;
 
-export type CatalogCategory = { id: string; name: string; description: string };
+export type CatalogCategory = {
+  id: string;
+  name: string;
+  description: string;
+  image?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  metaKeywords?: string[];
+};
 
 export function categoryIcon(id: string) {
   return categories.find((category) => category.id === id)?.icon ?? Box;

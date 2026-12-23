@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { SearchX } from "lucide-react";
 import type { CatalogCategory } from "@/data/categories";
 import type { CatalogProduct } from "@/data/products";
@@ -8,6 +8,7 @@ import { ProductFilters } from "./ProductFilters";
 import { ProductGrid } from "./ProductGrid";
 
 export function ProductCatalog({ products, categories }: { products: CatalogProduct[]; categories: CatalogCategory[] }) {
+  const router = useRouter();
   const params = useSearchParams();
   const requestedCategory = params.get("category") ?? "";
   const category = categories.some(({ id }) => id === requestedCategory) || products.some((product) => product.category === requestedCategory)
@@ -30,7 +31,7 @@ export function ProductCatalog({ products, categories }: { products: CatalogProd
     if (nextQuery) nextParams.set("q", nextQuery);
     else nextParams.delete("q");
     const url = nextParams.size ? `?${nextParams}` : "/products";
-    if (addHistory) window.history.pushState(null, "", url);
+    if (addHistory) router.push(url, { scroll: false });
     else window.history.replaceState(null, "", url);
   }
 

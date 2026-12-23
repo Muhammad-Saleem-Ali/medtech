@@ -3,12 +3,15 @@ import { FeaturedProducts } from "@/components/home/FeaturedProducts";
 import { Hero } from "@/components/home/Hero";
 import { HomeFAQ, ShopByApplication } from "@/components/home/HomeExtras";
 import { TrustStrip, WhyChooseUs } from "@/components/home/WhyChooseUs";
+import { getCatalog } from "@/lib/catalog";
+import { visibleCatalogCategories } from "@/data/homeCategories";
 
-export default function Home() {
+export default async function Home() {
+  const { categories } = await getCatalog();
   return (
     <>
       <Hero />
-      <FeaturedCategories />
+      <FeaturedCategories categories={visibleCatalogCategories(categories)} />
       <TrustStrip />
       <FeaturedProducts />
       <WhyChooseUs />

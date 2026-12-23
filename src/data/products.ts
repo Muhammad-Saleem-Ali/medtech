@@ -12,6 +12,9 @@ export type CatalogProduct = CatalogVariant & {
   categoryName: string;
   summary: string;
   description: string;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  metaKeywords: string[];
   features: string[];
   specifications: [label: string, value: string][];
   featured: boolean;

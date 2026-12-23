@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
-import { categories } from "@/data/categories";
 import { getDatabase } from "@/lib/db";
 import { productSlugPattern } from "@/lib/shop/model";
+import { parseSeoKeywords } from "./seo";
 
 export const maxPhotoBytes = 3_000_000;
 export const maxProductPhotos = 8;
@@ -17,11 +17,9 @@ const variantSelect = {
 class ProductInputError extends Error {}
 
 export async function adminCategories() {
-  const stored = await getDatabase().category.findMany({
+  return getDatabase().category.findMany({
     select: { id: true, name: true }, orderBy: [{ position: "asc" }, { name: "asc" }],
   });
-  const known = new Set(stored.map(({ id }) => id));
-  return [...stored, ...categories.filter(({ id }) => !known.has(id)).map(({ id, name }) => ({ id, name }))];
 }
 
 export async function getAdminProduct(slug: string) {
@@ -141,6 +139,9 @@ async function parseProduct(data: FormData, editSlug: string | null) {
   });
   if (new Set(specifications.map(([label]) => label)).size !== specifications.length) throw new ProductInputError("Use each specification label once.");
 
+  const metaKeywords = parseSeoKeywords(read(data, "metaKeywords", 1200, "the SEO keywords"));
+  if (!metaKeywords) throw new ProductInputError("Use up to 20 SEO keywords, each under 60 characters.");
+
   return {
     slug, variants, photos: await Promise.all(files.map(imageData)),
     removePhotos: data.getAll("removePhoto").filter((entry): entry is string => typeof entry === "string"),
@@ -150,6 +151,9 @@ async function parseProduct(data: FormData, editSlug: string | null) {
       name, sku, categoryId, hasVariants, managed: true,
       summary: read(data, "summary", 400, "the short description", true),
       description: read(data, "description", 12000, "the full description", true),
+      metaTitle: read(data, "metaTitle", 120, "the SEO title") || null,
+      metaDescription: read(data, "metaDescription", 320, "the SEO description") || null,
+      metaKeywords,
       features: lines(read(data, "features", 3500, "the features")),
       specifications,
       ...(hasVariants ? { unitCents: null, regularCents: null } : productPrices(data, "price", "actualPrice", name)),
@@ -170,15 +174,7 @@ export async function writeProduct(data: FormData, editSlug: string | null) {
     const db = getDatabase();
     await db.$transaction(async (tx) => {
       const category = await tx.category.findUnique({ where: { id: fields.categoryId } });
-      if (!category) {
-        const preset = categories.find(({ id }) => id === fields.categoryId);
-        if (!preset) throw new ProductInputError("Choose a valid category.");
-        await tx.category.upsert({
-          where: { id: preset.id },
-          create: { id: preset.id, name: preset.name, description: preset.description },
-          update: {},
-        });
-      }
+      if (!category) throw new ProductInputError("Choose a valid category.");
 
       if (editSlug) {
         const prior = await tx.product.findFirst({ where: { slug, managed: true, parentSlug: null }, select: { updatedAt: true } });

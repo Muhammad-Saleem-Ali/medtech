@@ -185,6 +185,21 @@ export function ProductEditor({ categories, product }: {
         </section>
 
         <section className="shop-panel">
+          <h2>Search appearance</h2>
+          <p className="shop-note">Optional. Blank fields use the product name and short description.</p>
+          <div className="admin-grid">
+            <div className="field admin-full"><label htmlFor="product-meta-title">Meta title</label>
+              <input id="product-meta-title" name="metaTitle" maxLength={120} defaultValue={product?.metaTitle ?? ""} /></div>
+            <div className="field admin-full"><label htmlFor="product-meta-description">Meta description</label>
+              <textarea id="product-meta-description" name="metaDescription" rows={3} maxLength={320} defaultValue={product?.metaDescription ?? ""} /></div>
+            <div className="field admin-full"><label htmlFor="product-meta-keywords">Meta keywords</label>
+              <textarea id="product-meta-keywords" name="metaKeywords" rows={2} maxLength={1200}
+                placeholder="veterinary gloves, exam gloves, clinic supplies" defaultValue={product?.metaKeywords.join(", ") ?? ""} />
+              <p className="shop-note">Separate keywords with commas or new lines. Up to 20 keywords.</p></div>
+          </div>
+        </section>
+
+        <section className="shop-panel">
           <h2>Photos and files</h2>
           {!!product?.images.length && <div className="admin-photo-list">
             {product.images.map(({ id, fileName }, index) => (

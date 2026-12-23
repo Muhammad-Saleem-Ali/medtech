@@ -17,7 +17,7 @@ npm run dev
 
 Open http://localhost:3000. Use `npm run lint`, `npm run typecheck`, and `npm run build` to check a release.
 
-Prisma Migrate applies the checked-in schema. The seed inserts the starter categories and preserves existing rows when rerun. The storefront starts with an empty product catalog until you publish products in the admin portal.
+Prisma Migrate applies the checked-in schema and adds the existing five homepage categories with their current images. The seed inserts the remaining starter categories and preserves existing rows when rerun. The storefront starts with an empty product catalog until you publish products in the admin portal.
 
 ## Deployment settings
 
@@ -31,7 +31,11 @@ Copy `.env.example` to `.env.local` for local configuration or set the variables
 
 ## Admin catalog
 
-Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env.local` for local development or in Vercel's production environment. Visit `/admintech` to sign in and manage products. The admin sign-in is separate from customer accounts.
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env.local` for local development or in Vercel's production environment. Visit `/admintech` to sign in and manage products and categories. The admin sign-in is separate from customer accounts.
+
+Open **Manage categories** to add or edit a category name, URL slug, short description, card image, display order, and published status. Slugs stay fixed after creation to preserve product links. Published categories appear in the navigation, product filters, and footer; those with images also appear on the homepage. Category images are stored in PostgreSQL. Existing category records and product assignments are retained.
+
+The category and product editors also have optional meta title, meta description, and meta keywords fields. These populate the page title, description, keywords, and social share text on category catalog URLs and product detail pages. When left blank, the storefront uses the category or product name and its existing short description. Separate up to 20 keywords with commas or new lines. Published category URLs are included in the sitemap.
 
 Create a simple product or add variants with their own names, SKUs, prices, positions, and photos. Enter a selling price and optional original price. The discount field calculates the selling price from the original price, and the storefront shows the savings. Enter specifications one per line, with optional labels in `Label: Value` format. Upload up to eight JPEG, PNG, or WebP gallery photos, with up to 3 MB of new files per save. Photos are stored in PostgreSQL. Add HTTPS links for videos and documents. A blank price makes the product or variant inquiry-only.
 
@@ -41,7 +45,7 @@ The public store, carts, and checkout use products published by the admin portal
 
 [Euro Surg](https://eurosurgintl.com/) informed the sequence from featured categories through product listings and details, with company and quality pages and a direct inquiry route. [Elite Vet Products](https://www.elitevetproducts.com/) provided the selected product names and specifications. The supplier page for each entry is linked from its product detail page. The featured selection reflects catalog emphasis and product variety. Supplier sales rankings were unavailable.
 
-The homepage uses static category imagery under `public/images/categories/` for wipes, gloves, vet mats, and towels. These neutral-background product images were created with the built-in image generation tool. The gown category reuses an existing product photo under `public/images/products/`. Product gallery images remain with their corresponding catalog entries.
+The initial category records reuse the existing imagery under `public/images/categories/` and `public/images/products/`. Administrators can replace those images in the category editor. Product gallery images remain with their corresponding catalog entries.
 
 ## Checkout and accounts
 
