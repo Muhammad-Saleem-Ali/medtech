@@ -32,7 +32,7 @@ function makeAuth() {
     : undefined;
   const requireEmailVerification = settings.emailEnabled && !settings.demo;
   return betterAuth({
-    appName: "Vetora Surgical",
+    appName: "Vetora",
     baseURL: settings.origin,
     database: prismaAdapter(getDatabase(), { provider: "postgresql", transaction: true }),
     secret: settings.secret,
@@ -47,7 +47,7 @@ function makeAuth() {
       resetPasswordTokenExpiresIn: 30 * 60,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: settings.emailEnabled ? ({ user, url }) => sendAuthEmail(
-        user.email, "Reset your Vetora Surgical password",
+        user.email, "Reset your Vetora password",
         `Use this link within 30 minutes to choose a new password:\n\n${url}\n\nIf you didn’t request this, you can ignore this email.`,
         demoMailPath,
       ) : undefined,
@@ -55,8 +55,8 @@ function makeAuth() {
     emailVerification: requireEmailVerification ? {
       sendOnSignIn: true,
       sendVerificationEmail: ({ user, url }) => sendAuthEmail(
-        user.email, "Verify your Vetora Surgical email address",
-        `Verify your email address to finish setting up your Vetora Surgical account:\n\n${url}`,
+        user.email, "Verify your Vetora email address",
+        `Verify your email address to finish setting up your Vetora account:\n\n${url}`,
         demoMailPath,
       ),
     } : undefined,

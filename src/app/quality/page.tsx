@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
 import { Layers3, ListChecks, ShieldCheck } from "lucide-react";
-import { ContactCTA, InstrumentFeature } from "@/components/home/HomeStories";
+import { ContactCTA, QualityFeature } from "@/components/home/HomeStories";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 export const metadata: Metadata = {
   title: "Quality",
-  description: "See how Vetora Surgical presents product materials, configurations, and reusable characteristics for veterinary teams.",
+  description: "See how Vetora presents product materials, options, and reusable characteristics for veterinary teams.",
 };
 
 const focusAreas = [
-  { icon: ShieldCheck, title: "Materials", copy: "Instrument listings identify the materials reported by the supplier, including German stainless steel and tungsten carbide where applicable." },
-  { icon: ListChecks, title: "Configurations", copy: "Compare dimensions, instrument types, and set contents. Use the product specifications and SKUs to identify the variant you need." },
+  { icon: ShieldCheck, title: "Materials", copy: "Product listings describe the materials reported by the supplier, including fabric and protective-layer details where available." },
+  { icon: ListChecks, title: "Configurations", copy: "Compare sizes, pack quantities, and available options. Use the product specifications and SKUs to identify the variant you need." },
   { icon: Layers3, title: "Reusable supplies", copy: "Product pages identify reusable wraps, gowns, and drapes, with supplier-reported service life where available." },
 ];
 
 export default function QualityPage() {
   return (
     <>
-      <PageIntro name="Quality" title="Product quality and information" description="Review materials, configurations, and supplier specifications before choosing instruments or supplies for your practice." />
+      <PageIntro name="Quality" title="Product quality and information" description="Review materials, sizes, and supplier specifications before choosing supplies for your practice." />
       <section className="section shell">
         <SectionHeading label="Our approach" title="What we document" />
         <div className="reason-grid">
@@ -30,7 +30,7 @@ export default function QualityPage() {
           ))}
         </div>
       </section>
-      <InstrumentFeature />
+      <QualityFeature />
       <section className="section shell quality-questions">
         <SectionHeading title="Product questions" />
         <details><summary>Where can I check the exact dimensions or set contents?</summary><p>Open the specifications on the product page, then follow its supplier link for current options and documentation.</p></details>

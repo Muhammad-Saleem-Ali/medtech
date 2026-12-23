@@ -21,7 +21,7 @@ export function ProductFilters({ categories, category, query, focusSearch, onCat
   return (
     <div className="catalog-filters">
       <div className="catalog-toolbar">
-        <h2>{categories.find(({ id }) => id === category)?.name ?? "All products"}</h2>
+        <h2>{categories.find(({ id }) => id === category)?.name ?? (category ? "Category products" : "All products")}</h2>
         <div role="search" className="search-field">
           <Search size={20} aria-hidden="true" />
           <label htmlFor="catalog-search" className="sr-only">Search products</label>

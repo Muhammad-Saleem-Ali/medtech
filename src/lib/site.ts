@@ -1,6 +1,6 @@
 export const site = {
-  name: "Vetora Surgical",
-  description: "Veterinary surgical instruments, procedure packs and reusable operating room supplies for modern veterinary teams.",
+  name: "Vetora",
+  description: "Everyday veterinary supplies, protective wear, and care essentials for modern veterinary teams.",
   url: process.env.SITE_URL,
   email: process.env.CONTACT_EMAIL,
   phone: process.env.CONTACT_PHONE,

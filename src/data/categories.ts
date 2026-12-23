@@ -1,13 +1,10 @@
-import { Box, Layers, PackageCheck, ScanLine, Scissors, Shirt, BriefcaseMedical } from "lucide-react";
+import { Box, Layers, PackageCheck, Shirt } from "lucide-react";
 
 export const categories = [
-  { id: "surgical-instruments", name: "Surgical Instruments", icon: Scissors, description: "Scissors, forceps, retractors and needle holders." },
-  { id: "dental-instruments", name: "Dental Instruments", icon: ScanLine, description: "Extraction forceps and veterinary dental kits." },
-  { id: "surgical-gowns", name: "Surgical Gowns", icon: Shirt, description: "Reusable barrier wear for the operating room." },
-  { id: "pack-wraps", name: "Pack Wraps", icon: Layers, description: "Two-ply wraps for instrument packs." },
+  { id: "surgical-gowns", name: "Gowns", icon: Shirt, description: "Protective wear for treatment and clinical spaces." },
+  { id: "pack-wraps", name: "Pack Wraps", icon: Layers, description: "Reusable wraps for clinic supplies." },
   { id: "drapes", name: "Drapes", icon: PackageCheck, description: "Reusable fenestrated patient drapes." },
-  { id: "instrument-packs", name: "Instrument Packs", icon: BriefcaseMedical, description: "Coordinated sets for veterinary procedures." },
-  { id: "sterilization-trays", name: "Sterilization Trays", icon: Box, description: "Perforated trays for instrument organization." },
+  { id: "sterilization-trays", name: "Sterilization Trays", icon: Box, description: "Perforated trays for supply organization." },
 ] as const;
 
 export type CatalogCategory = { id: string; name: string; description: string };

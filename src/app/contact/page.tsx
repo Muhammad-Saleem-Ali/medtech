@@ -7,7 +7,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contact Us",
-  description: "Send Vetora Surgical an inquiry about instruments, reusable supplies, and product options for your practice.",
+  description: "Send Vetora an inquiry about supplies and product options for your practice.",
 };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ product?: string | string[] }> }) {
@@ -22,7 +22,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <ContactForm key={selectedProduct?.slug} productName={selectedProduct?.name} />
         <aside className="contact-sidebar" aria-label="Contact information">
           <section className="contact-info">
-            <h2>Vetora Surgical</h2>
+            <h2>Vetora</h2>
             <div className="contact-info-row">
               <Mail size={22} aria-hidden="true" />
               <div><h3>Product inquiries</h3>{site.email ? <a href={`mailto:${site.email}`}>{site.email}</a> : <p>Use the inquiry form for product and purchasing questions.</p>}</div>
@@ -40,7 +40,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <section className="contact-map" aria-label="Office location map">
             {mapQuery ? (
               <>
-                <iframe title="Vetora Surgical on Google Maps" src={`https://maps.google.com/maps?q=${mapQuery}&output=embed`} loading="lazy" referrerPolicy="no-referrer" />
+                <iframe title="Vetora on Google Maps" src={`https://maps.google.com/maps?q=${mapQuery}&output=embed`} loading="lazy" referrerPolicy="no-referrer" />
                 <a className="text-link" href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`} target="_blank" rel="noreferrer">Open in Google Maps <ArrowUpRight size={16} aria-hidden="true" /></a>
               </>
             ) : <div className="map-placeholder"><MapPin size={30} aria-hidden="true" /><span>Map location pending</span></div>}

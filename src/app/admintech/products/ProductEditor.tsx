@@ -160,7 +160,7 @@ export function ProductEditor({ categories, product }: {
               priceCents={product?.unitCents} regularCents={product?.regularCents} />}
           </div>
           <div className="admin-flags">
-            <label><input type="checkbox" name="surgicalSet" defaultChecked={product?.surgicalSet} /> Surgical set</label>
+            <label><input type="checkbox" name="surgicalSet" defaultChecked={product?.surgicalSet} /> Product set</label>
             <label><input type="checkbox" name="promotional" defaultChecked={product?.promotional} /> Promotion</label>
             <label><input type="checkbox" name="featured" defaultChecked={product?.featured} /> Feature on homepage</label>
           </div>

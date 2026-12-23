@@ -1,6 +1,6 @@
-# Vetora Surgical
+# Vetora
 
-A Next.js App Router store for veterinary surgical instruments and operating room supplies, with an admin-managed catalog, product inquiries, customer accounts, and checkout by direct bank transfer.
+A Next.js App Router store for veterinary care supplies, with an admin-managed catalog, product inquiries, customer accounts, and checkout by direct bank transfer.
 
 ## Run locally
 
@@ -41,12 +41,7 @@ The public store, carts, and checkout use products published by the admin portal
 
 [Euro Surg](https://eurosurgintl.com/) informed the sequence from featured categories through product listings and details, with company and quality pages and a direct inquiry route. [Elite Vet Products](https://www.elitevetproducts.com/) provided the selected product names and specifications. The supplier page for each entry is linked from its product detail page. The featured selection reflects catalog emphasis and product variety. Supplier sales rankings were unavailable.
 
-Original editorial and illustrative catalog imagery was created with the built-in image generation tool and is stored as WebP under `public/images`. Product gallery detail images are crops of the overview illustrations. The generation briefs were:
-
-- `hero.webp` — A masked clinician in teal scrubs tending to a golden retriever in a modern veterinary operating room, with soft cool light.
-- `instrument-workbench.webp` — Stainless steel instruments neatly arranged on a navy surgical drape, photographed with cool directional light.
-- `veterinary-team.webp` — Two veterinary professionals reviewing an instrument tray in a bright clinical preparation room.
-- `products/` — Coordinated overhead catalog illustrations on pale blue-gray backgrounds, covering steel instruments, barrier textiles, a perforated tray, and bundled instrument sets.
+The homepage uses static category imagery under `public/images/categories/` for wipes, gloves, vet mats, and towels. These neutral-background product images were created with the built-in image generation tool. The gown category reuses an existing product photo under `public/images/products/`. Product gallery images remain with their corresponding catalog entries.
 
 ## Checkout and accounts
 

@@ -30,15 +30,16 @@ export default async function ProductPage({ params }: Props) {
   const [{ slug }, { products }] = await Promise.all([params, getCatalog()]);
   const product = products.find((item) => item.slug === slug);
   if (!product) notFound();
+  const related = relatedProducts(product, products);
 
   return (
     <div className="shell product-page">
       <Breadcrumbs items={[{ name: "Products", href: "/products" }, { name: product.name }]} />
       <ProductDetails product={product} />
-      <section className="section related-products">
+      {related.length > 0 && <section className="section related-products">
         <SectionHeading title="Related products" />
-        <ProductGrid products={relatedProducts(product, products)} />
-      </section>
+        <ProductGrid products={related} />
+      </section>}
     </div>
   );
 }

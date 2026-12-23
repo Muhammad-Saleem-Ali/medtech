@@ -1,28 +1,21 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { categoryHref, categoryIcon } from "@/data/categories";
-import { getCatalog } from "@/lib/catalog";
+import { ArrowRight } from "lucide-react";
+import { homeCategories, homeCategoryHref } from "@/data/homeCategories";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Reveal } from "@/components/ui/Reveal";
 
-export async function FeaturedCategories() {
-  const { categories } = await getCatalog();
+export function FeaturedCategories() {
   return (
     <section className="section shell home-categories" id="categories">
-      <SectionHeading label="Find what you need" title="Explore product categories" description="The essentials for your practice, organized by collection."
-        action={<Link className="text-link" href="/products">View all products <ArrowRight size={17} aria-hidden="true" /></Link>} />
-      <Reveal className="category-grid">
-        {categories.slice(0, 6).map(({ id, name }) => {
-          const Icon = categoryIcon(id);
-          return (
-            <Link key={id} href={categoryHref(id)} className="category-card">
-              <span className="category-icon"><Icon size={25} strokeWidth={1.7} aria-hidden="true" /></span>
-              <span>{name}</span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
-          );
-        })}
-      </Reveal>
+      <SectionHeading title="Shop by Category" centered />
+      <div className="category-grid">
+        {homeCategories.map(({ id, name, image, imageAlt }) => (
+          <Link key={id} href={homeCategoryHref(id)} className={`category-card ${id === "surgical-gowns" ? "category-card--gowns" : ""}`}>
+            <span className="category-card-media"><Image src={image} alt={imageAlt} fill sizes="(max-width: 540px) 50vw, (max-width: 1050px) 33vw, 20vw" /></span>
+            <span className="category-card-name"><span className="category-card-title">{name}</span><span className="category-card-arrow"><ArrowRight size={18} aria-hidden="true" /></span></span>
+          </Link>
+        ))}
+      </div>
     </section>
   );
 }

@@ -8,23 +8,25 @@ import { site } from "@/lib/site";
 import { CartProvider } from "@/components/shop/CartProvider";
 import { getCatalog } from "@/lib/catalog";
 import { getShopPricing } from "@/lib/shop/config";
+import { visibleCatalogCategories } from "@/data/homeCategories";
 
 export const metadata: Metadata = {
   ...(site.url ? { metadataBase: new URL(site.url) } : {}),
-  title: { default: "Vetora Surgical | Veterinary Instruments & Supplies", template: "%s | Vetora Surgical" },
+  title: { default: "Vetora | Veterinary Supplies", template: "%s | Vetora" },
   description: site.description,
   openGraph: { type: "website", siteName: site.name, description: site.description },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { categories, saleProducts } = await getCatalog();
+  const visibleCategories = visibleCatalogCategories(categories);
   return (
     <html lang="en">
       <body>
         <CartProvider pricing={getShopPricing(saleProducts)} enabled={!!process.env.DATABASE_URL}>
-          <Header categories={categories} />
+          <Header categories={visibleCategories} />
           <main id="main-content" tabIndex={-1}>{children}</main>
-          <Footer categories={categories} />
+          <Footer />
         </CartProvider>
       </body>
     </html>

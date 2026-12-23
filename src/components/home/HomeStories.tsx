@@ -3,24 +3,6 @@ import { ArrowRight, CircleCheck, Layers3, MessageSquareText, ShieldCheck } from
 import { categoryHref } from "@/data/categories";
 import { ButtonLink } from "@/components/ui/Button";
 
-export function InstrumentFeature() {
-  return (
-    <section className="shell feature-wrap">
-      <div className="instrument-feature">
-        <div className="feature-copy">
-          <p className="eyebrow">Surgical instrumentation</p>
-          <h2>Precision in the palm of your hand.</h2>
-          <p>Compare German stainless steel scissors, forceps, retractors, and needle holders by instrument type and configuration.</p>
-          <ButtonLink href={categoryHref("surgical-instruments")} variant="white" arrow>Explore Instruments</ButtonLink>
-        </div>
-        <div className="feature-image">
-          <Image src="/images/instrument-workbench.webp" alt="Stainless steel surgical instruments arranged on a navy drape" fill sizes="(max-width: 760px) 92vw, 55vw" />
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function QualityFeature() {
   return (
     <section className="section shell quality-feature">
@@ -31,7 +13,7 @@ export function QualityFeature() {
         <ButtonLink href="/quality" variant="outline" arrow>Our Quality Approach</ButtonLink>
       </div>
       <ul className="quality-points">
-        <li><ShieldCheck size={24} aria-hidden="true" /><div><strong>Materials and construction</strong><p>From German stainless steel to reusable barrier fabrics.</p></div></li>
+        <li><ShieldCheck size={24} aria-hidden="true" /><div><strong>Materials and construction</strong><p>Compare absorbent textiles, protective fabrics, and other product materials.</p></div></li>
         <li><Layers3 size={24} aria-hidden="true" /><div><strong>Clear product specifications</strong><p>Compare dimensions, design variants and set contents.</p></div></li>
         <li><CircleCheck size={24} aria-hidden="true" /><div><strong>Product resources</strong><p>Find product photos, videos and documents where available.</p></div></li>
       </ul>
@@ -43,7 +25,7 @@ export function ReuseBanner() {
   return (
     <section className="reuse-banner">
       <div className="shell reuse-inner">
-        <div><p className="eyebrow">Reusable OR supplies</p><h2>Give your instrument packs another turn.</h2><p>Explore fluid-repellent, two-ply barrier wraps in the reusable collection.</p></div>
+        <div><p className="eyebrow">Reusable supplies</p><h2>Make reusable supplies part of your routine.</h2><p>Explore fluid-repellent, two-ply barrier wraps in the reusable collection.</p></div>
         <ButtonLink href={categoryHref("pack-wraps")} arrow>Explore Pack Wraps</ButtonLink>
       </div>
     </section>
@@ -54,12 +36,12 @@ export function AboutFeature() {
   return (
     <section className="section shell about-feature">
       <div className="about-image">
-        <Image src="/images/veterinary-team.webp" alt="Two veterinary professionals reviewing an instrument tray together" fill sizes="(max-width: 760px) 92vw, 50vw" />
+        <Image src="/images/veterinary-team.webp" alt="Two veterinary professionals reviewing equipment together" fill sizes="(max-width: 760px) 92vw, 50vw" />
       </div>
       <div className="about-copy">
         <p className="eyebrow">About Vetora</p>
         <h2>Focused on the tools veterinary teams reach for.</h2>
-        <p>Vetora Surgical brings specialized instruments and everyday operating room essentials into one catalog for veterinary clinics and animal hospitals.</p>
+        <p>Vetora brings everyday supplies and care essentials into one catalog for veterinary clinics and animal hospitals.</p>
         <ButtonLink href="/about" variant="outline" arrow>About Us</ButtonLink>
       </div>
     </section>

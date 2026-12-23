@@ -9,7 +9,10 @@ import { ProductGrid } from "./ProductGrid";
 
 export function ProductCatalog({ products, categories }: { products: CatalogProduct[]; categories: CatalogCategory[] }) {
   const params = useSearchParams();
-  const category = categories.find(({ id }) => id === params.get("category"))?.id ?? "";
+  const requestedCategory = params.get("category") ?? "";
+  const category = categories.some(({ id }) => id === requestedCategory) || products.some((product) => product.category === requestedCategory)
+    ? requestedCategory : "";
+  const categoryName = categories.find(({ id }) => id === category)?.name;
   const query = (params.get("q") ?? "").slice(0, 100);
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const results = products.filter((product) => {
@@ -39,9 +42,11 @@ export function ProductCatalog({ products, categories }: { products: CatalogProd
       {results.length ? <ProductGrid products={results} /> : (
         <div className="empty-state">
           <SearchX size={33} aria-hidden="true" />
-          <h3>No products found</h3>
-          <p>Try a different search term or clear your filters.</p>
-          <button className="button button--outline" type="button" onClick={() => updateFilters("", "", true)}>Clear filters</button>
+          <h3>{category && !query ? `${categoryName} products are coming soon` : "No products found"}</h3>
+          <p>{category && !query ? "Browse the full catalog while this collection is being added." : "Try a different search term or clear your filters."}</p>
+          <button className="button button--outline" type="button" onClick={() => updateFilters("", "", true)}>
+            {category && !query ? "Browse all products" : "Clear filters"}
+          </button>
         </div>
       )}
     </>

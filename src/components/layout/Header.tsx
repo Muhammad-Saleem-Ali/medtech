@@ -54,7 +54,7 @@ export function Header({ categories }: { categories: CatalogCategory[] }) {
     <>
       <a href="#main-content" className="skip-link">Skip to content</a>
       <div className="announcement">
-        <span>Veterinary surgical instruments &amp; clinical supplies</span>
+        <span>Everyday supplies for veterinary care</span>
         <Link href="/contact" onClick={closeMenus}>Get product support <ArrowRight size={13} aria-hidden="true" /></Link>
       </div>
       <header className="site-header" ref={headerRef}>
@@ -87,7 +87,12 @@ export function Header({ categories }: { categories: CatalogCategory[] }) {
             })}
           </nav>
           <div className="header-actions">
-            <Link href="/products?focus=search" className="icon-button" aria-label="Search products" onClick={closeMenus}><Search size={21} aria-hidden="true" /></Link>
+            <form className="header-search" action="/products" role="search">
+              <label htmlFor="header-product-search" className="sr-only">Search products</label>
+              <input id="header-product-search" name="q" type="search" placeholder="Search products..." />
+              <button type="submit" aria-label="Search products"><Search size={18} aria-hidden="true" /></button>
+            </form>
+            <Link href="/products?focus=search" className="icon-button mobile-search-link" aria-label="Search products" onClick={closeMenus}><Search size={21} aria-hidden="true" /></Link>
             <Link href="/account" className="icon-button" aria-label="My account" onClick={closeMenus}>
               <LinkFeedback><UserRound size={21} aria-hidden="true" /></LinkFeedback>
             </Link>

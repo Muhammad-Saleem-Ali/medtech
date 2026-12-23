@@ -1,12 +1,11 @@
-import { ClipboardCheck, Crosshair, Headset, Recycle, ShieldCheck, Stethoscope } from "lucide-react";
-import { Reveal } from "@/components/ui/Reveal";
-import { SectionHeading } from "@/components/ui/SectionHeading";
+import Image from "next/image";
+import { CircleCheck, ClipboardList, Headset, Layers3, ShieldCheck } from "lucide-react";
 
 const promises = [
-  { icon: ShieldCheck, label: "Documented materials" },
-  { icon: Crosshair, label: "Veterinary-focused selection" },
-  { icon: Recycle, label: "Reusable alternatives" },
-  { icon: Headset, label: "Product inquiry support" },
+  { icon: ClipboardList, label: "Clear product info" },
+  { icon: ShieldCheck, label: "Clinic essentials" },
+  { icon: Layers3, label: "Reusable options" },
+  { icon: Headset, label: "Product support" },
 ];
 
 export function TrustStrip() {
@@ -19,24 +18,19 @@ export function TrustStrip() {
   );
 }
 
-const reasons = [
-  { icon: Stethoscope, title: "Selected for veterinary practice", description: "Compare individual instruments, procedure packs, and reusable supplies in one focused catalog." },
-  { icon: ClipboardCheck, title: "Specifications you can compare", description: "See dimensions, materials, and available variants alongside the supplier’s product information." },
-  { icon: Headset, title: "Help with product selection", description: "Ask about a particular instrument, available sizes, or how to equip a new procedure room." },
-];
-
 export function WhyChooseUs() {
   return (
-    <section className="section shell why-section">
-      <SectionHeading label="Why Vetora Surgical" title="A catalog built around your practice" centered />
-      <Reveal className="reason-grid">
-        {reasons.map(({ icon: Icon, title, description }) => (
-          <article className="reason-card" key={title}>
-            <span className="category-icon"><Icon size={26} strokeWidth={1.75} aria-hidden="true" /></span>
-            <h3>{title}</h3><p>{description}</p>
-          </article>
-        ))}
-      </Reveal>
+    <section className="shell why-section" aria-labelledby="why-vetora-title">
+      <div className="why-copy">
+        <h2 id="why-vetora-title">Why choose Vetora?</h2>
+        <p>Practical veterinary supplies, clearly presented so your team can choose with confidence.</p>
+      </div>
+      <ul className="why-points">
+        <li><CircleCheck size={21} aria-hidden="true" />Clear product information</li>
+        <li><CircleCheck size={21} aria-hidden="true" />Essentials for daily practice</li>
+        <li><CircleCheck size={21} aria-hidden="true" />Support with product questions</li>
+      </ul>
+      <div className="why-image"><Image src="/images/hero.webp" alt="Veterinary professional caring for a dog" fill sizes="(max-width: 760px) 100vw, 30vw" /></div>
     </section>
   );
 }

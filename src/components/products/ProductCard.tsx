@@ -1,28 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ImageIcon } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import type { CatalogProduct } from "@/data/products";
-import { CatalogPurchase } from "@/components/shop/CatalogPurchase";
-import { PriceDisplay } from "@/components/shop/PriceDisplay";
-import { LinkFeedback } from "@/components/ui/LinkFeedback";
+import { ProductCardActions } from "./ProductCardActions";
 
 export function ProductCard({ product }: { product: CatalogProduct }) {
+  const href = `/products/${product.slug}`;
+  const variantPrice = product.variants.find((variant) => variant.unitCents)?.unitCents ?? null;
+
   return (
-    <article className="product-card">
-      <Link href={`/products/${product.slug}`} className="product-card-link" aria-label={`View details for ${product.name}`}>
-        <div className="product-image">
-          {product.images[0] ? <Image src={product.images[0]} alt="" fill unoptimized /> : <ImageIcon aria-hidden="true" />}
-        </div>
-        <div className="product-card-body">
-          <p className="product-category">{product.categoryName}</p>
-          <h3>{product.name}</h3>
-          {product.sku && <p className="shop-note">SKU {product.sku}</p>}
-          <p className="product-summary">{product.summary}</p>
-          <span className="product-detail-link">View Details <LinkFeedback><ArrowUpRight size={16} aria-hidden="true" /></LinkFeedback></span>
-        </div>
+    <article className="product-card featured-product-card">
+      <Link href={href} className="featured-product-photo" aria-label={`View ${product.name}`}>
+        {product.images[0] ? <Image src={product.images[0]} alt={product.name} fill sizes="(max-width: 540px) 85vw, (max-width: 900px) 46vw, 25vw" unoptimized /> : <ImageIcon size={32} aria-hidden="true" />}
       </Link>
-      {!product.hasVariants && <CatalogPurchase slug={product.slug} name={product.name} />}
-      {!product.hasVariants && product.unitCents && <PriceDisplay unitCents={product.unitCents} regularCents={product.regularCents} />}
+      <div className="featured-product-info">
+        <span className="featured-product-category">{product.categoryName}</span>
+        <Link href={href} className="featured-product-name">{product.name}</Link>
+        {product.summary && <p className="featured-product-summary">{product.summary}</p>}
+        {product.sku && <p className="featured-product-sku">SKU {product.sku}</p>}
+        <ProductCardActions slug={product.slug} name={product.name} unitCents={product.unitCents} variantPrice={variantPrice} hasVariants={product.hasVariants} />
+      </div>
     </article>
   );
 }

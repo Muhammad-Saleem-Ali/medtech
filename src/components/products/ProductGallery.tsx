@@ -9,7 +9,7 @@ export function ProductGallery({ product }: { product: CatalogProduct }) {
   const [selected, setSelected] = useState(0);
   const current = product.images[selected] ?? product.images[0];
   return (
-    <figure className="product-gallery">
+    <figure className={`product-gallery ${product.images.length > 1 ? "product-gallery--multiple" : ""}`}>
       <div className="gallery-image">
         {current
           ? <Image src={current} alt={`${product.name}, photo ${selected + 1}`} fill unoptimized />
