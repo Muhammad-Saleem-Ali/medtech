@@ -21,7 +21,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!order) notFound();
 
   const reference = orderReference(order.id);
-  const bank = order.demo ? undefined : getBankDetails();
+  const details = getBankDetails();
+  const bank = order.demo ? (details.placeholder ? details : undefined) : (details.placeholder ? undefined : details);
   const bankRows = bank ? [
     ["Account holder", bank.holder],
     ["Bank", bank.name],
@@ -41,16 +42,16 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <span className="order-badge">{order.demo ? "Demo order" : "Awaiting payment"}</span>
       </div>
       <dl className="order-facts">
-        <div><dt>Payment reference</dt><dd>{reference}</dd></div>
+        <div><dt>{order.demo ? "Order reference" : "Payment reference"}</dt><dd>{reference}</dd></div>
         <div><dt>Order date</dt><dd><time dateTime={order.createdAt}>{new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(order.createdAt))}</time></dd></div>
         <div><dt>Total</dt><dd>{formatMoney(order.totals.totalCents)} USD</dd></div>
-        <div><dt>Payment method</dt><dd>Direct bank transfer</dd></div>
+        <div><dt>Payment method</dt><dd>{order.demo ? "Demo — no payment" : "Direct bank transfer"}</dd></div>
       </dl>
       <div className="shop-grid receipt-grid">
         <section className="shop-panel transfer-panel">
-          <div className="payment-heading"><Landmark size={24} aria-hidden="true" /><h2>Bank transfer instructions</h2></div>
+          <div className="payment-heading"><Landmark size={24} aria-hidden="true" /><h2>{order.demo ? "Demo order information" : "Bank transfer instructions"}</h2></div>
           {order.demo ? (
-            <p className="shop-note">This is a demo order. No transfer is required. Live orders display the merchant’s verified bank details here.</p>
+            <p className="shop-note">This is a demo order. No transfer is required. {bank ? "The bank details below are placeholders for testing only. Do not send money to them." : "Live orders display the merchant’s verified bank details here."}</p>
           ) : bank ? (
             <p className="shop-note">Transfer <strong>{formatMoney(order.totals.totalCents)} USD</strong> to the account below. Include the payment reference so the transfer can be matched to your order.</p>
           ) : (
@@ -58,7 +59,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           )}
           <dl className="bank-details">
             {bankRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-            <div><dt>Payment reference</dt><dd>{reference}</dd></div>
+            <div><dt>{order.demo ? "Order reference" : "Payment reference"}</dt><dd>{reference}</dd></div>
           </dl>
         </section>
         <section className="shop-panel shop-summary">

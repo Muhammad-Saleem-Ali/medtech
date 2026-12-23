@@ -1,19 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingCart } from "lucide-react";
+import { LogIn, ShoppingCart } from "lucide-react";
 import { useState } from "react";
+import { LinkFeedback } from "@/components/ui/LinkFeedback";
 import { Spinner } from "@/components/ui/LoadingStatus";
 import { formatMoney, getUnitPrice } from "@/lib/shop/model";
 import { useCart } from "./CartProvider";
 
-export function PurchaseButton({ slug }: { slug: string }) {
+export function PurchaseButton({ slug, signedIn, accountsAvailable, loginHref }: {
+  slug: string;
+  signedIn: boolean;
+  accountsAvailable: boolean;
+  loginHref: string;
+}) {
   const { pricing, busy, pendingChange, addProduct } = useCart();
   const adding = pendingChange?.type === "add" && pendingChange.slug === slug;
   const [status, setStatus] = useState("");
   const price = getUnitPrice(pricing.prices, slug);
   if (!price) return null;
-  if (!pricing.available) return <p className="product-price">{formatMoney(price)}</p>;
+  if (!signedIn && accountsAvailable) return (
+    <div className="purchase-block">
+      <div className="purchase-line">
+        <span className="product-price">{formatMoney(price)}</span>
+        <Link href={loginHref} className="button button--primary"><LinkFeedback><LogIn size={18} aria-hidden="true" /></LinkFeedback>Sign in to buy</Link>
+      </div>
+    </div>
+  );
 
   return (
     <div className="purchase-block">
@@ -31,6 +44,7 @@ export function PurchaseButton({ slug }: { slug: string }) {
         <span role="status">{status}</span>
         {status && <Link href="/cart" className="text-link">View Cart</Link>}
       </div>
+      {!pricing.available && <p className="shop-note">Online checkout is currently unavailable. Contact us to order.</p>}
     </div>
   );
 }

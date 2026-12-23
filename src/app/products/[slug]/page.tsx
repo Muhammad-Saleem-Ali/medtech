@@ -6,6 +6,8 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { relatedProducts } from "@/data/products";
 import { getCatalog } from "@/lib/catalog";
+import { getAuthSettings } from "@/lib/shop/config";
+import { getShopSession } from "@/lib/shop/session";
 import { site } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -27,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const [{ slug }, { products }] = await Promise.all([params, getCatalog()]);
+  const [{ slug }, { products }, session] = await Promise.all([params, getCatalog(), getShopSession()]);
   const product = products.find((item) => item.slug === slug);
   if (!product) notFound();
   const related = relatedProducts(product, products);
@@ -35,7 +37,7 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="shell product-page">
       <Breadcrumbs items={[{ name: "Products", href: "/products" }, { name: product.name }]} />
-      <ProductDetails product={product} />
+      <ProductDetails product={product} signedIn={!!session} accountsAvailable={getAuthSettings().available} />
       {related.length > 0 && <section className="section related-products">
         <SectionHeading title="Related products" />
         <ProductGrid products={related} />

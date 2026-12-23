@@ -47,6 +47,8 @@ The homepage uses static category imagery under `public/images/categories/` for 
 
 Local development at `http://localhost:3000` opens a demo checkout once PostgreSQL and the auth secret are configured. Publish priced products through the admin portal, add them to the cart, and sign in or create an account to check out. Billing and shipping can use the same address or separate addresses. Demo orders display a reference and summary without asking for a payment. Set `STORE_DEMO_MAIL_PATH=.store/mail.jsonl` to test password recovery using links written to that local file.
 
+The same demo checkout flow is available on deployed sites when merchant bank details, shipping, tax, or supported country settings are missing. A missing bank account uses hardcoded sample details labelled for testing only; customers must not send money to them. Orders are saved as demo orders and no payment is requested. Accounts still require a configured database, a strong auth secret, and an HTTPS `BETTER_AUTH_URL` in production. At least one published product must have a price. Complete all merchant settings below to enable real bank-transfer checkout.
+
 To preview a production build with demo data, set `STORE_DEMO_MODE=1` and `BETTER_AUTH_URL=http://localhost:3000` when starting the server. Use the configured origin in the browser. Demo mode is limited to loopback origins. Keep its accounts and orders on a development database or branch.
 
 Guest and signed-in shoppers use a PostgreSQL cart linked to their browser by an HTTP-only cookie. A cart expires after 30 days. Checkout validates the stored cart and current prices, then records the order and empties the cart in one database transaction. Existing browser carts are imported on the first successful visit after the upgrade.

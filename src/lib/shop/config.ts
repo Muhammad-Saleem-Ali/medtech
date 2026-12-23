@@ -14,6 +14,25 @@ function authUrl() {
   }
 }
 
+function configuredAuthHost(value: string | undefined, protocol = false) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(protocol ? value : `https://${value}`);
+    return url.hostname && url.pathname === "/" && !url.search && !url.hash ? url.host : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function getAuthAllowedHosts() {
+  const configured = [process.env.BETTER_AUTH_URL, process.env.SITE_URL]
+    .map((value) => configuredAuthHost(value, true));
+  const deployment = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+    .map((value) => configuredAuthHost(value));
+  const local = process.env.NODE_ENV === "development" ? ["localhost:*", "127.0.0.1:*", "[::1]:*"] : [];
+  return [...new Set([...configured, ...deployment, ...local].filter((host): host is string => !!host))];
+}
+
 export function isDemoStore() {
   const url = authUrl();
   const local = !url || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
@@ -35,18 +54,31 @@ export function getAuthSettings() {
   return { demo, demoMailPath, emailEnabled, origin, secret, available };
 }
 
+// Only demo orders may display these values; never use them for payment instructions.
+const sampleBankDetails = {
+  name: "Sample Bank (demo only)",
+  holder: "Vetora Demo Account",
+  account: "0000000000",
+  iban: undefined,
+  swift: undefined,
+  routing: undefined,
+  branch: undefined,
+  placeholder: true,
+} as const;
+
 export function getBankDetails() {
   const name = process.env.STORE_BANK_NAME?.trim();
   const holder = process.env.STORE_BANK_ACCOUNT_NAME?.trim();
   const account = process.env.STORE_BANK_ACCOUNT_NUMBER?.trim();
   const iban = process.env.STORE_BANK_IBAN?.trim();
-  if (!name || !holder || (!account && !iban)) return undefined;
+  if (!name || !holder || (!account && !iban)) return sampleBankDetails;
 
   return {
     name, holder, account, iban,
     swift: process.env.STORE_BANK_SWIFT?.trim(),
     routing: process.env.STORE_BANK_ROUTING?.trim(),
     branch: process.env.STORE_BANK_BRANCH?.trim(),
+    placeholder: false,
   };
 }
 
@@ -75,15 +107,19 @@ function nonnegativeInteger(value: string | undefined, max: number) {
 
 export function getShopPricing(products: ProductPrice[]): ShopPricing {
   const prices = configuredPrices(products);
-  if (isDemoStore()) {
-    return { prices, shippingCents: 1800, taxBasisPoints: 0, countries: ["US", "GB", "PK", "CA", "AU"], demo: true, available: getAuthSettings().available };
-  }
-
   const shipping = nonnegativeInteger(process.env.STORE_SHIPPING_CENTS, 1_000_000);
   const tax = nonnegativeInteger(process.env.STORE_TAX_BPS, 10_000);
   const countries = [...new Set((process.env.STORE_SHIP_TO_COUNTRIES ?? "").toUpperCase().split(/[\s,]+/).filter(isCountry))];
-  const available = getAuthSettings().available && !!getBankDetails() && Object.keys(prices).length > 0 &&
-    shipping !== undefined && tax !== undefined && countries.length > 0;
+  const bank = getBankDetails();
+  const demo = isDemoStore() || bank.placeholder || shipping === undefined || tax === undefined || countries.length === 0;
+  const available = getAuthSettings().available && Object.keys(prices).length > 0;
 
-  return { prices, shippingCents: shipping ?? 0, taxBasisPoints: tax ?? 0, countries, demo: false, available };
+  return {
+    prices,
+    shippingCents: shipping ?? 0,
+    taxBasisPoints: tax ?? 0,
+    countries: countries.length ? countries : ["US", "GB", "PK", "CA", "AU"],
+    demo,
+    available,
+  };
 }

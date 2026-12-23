@@ -96,6 +96,7 @@ export function accountDestination(value: string | string[] | undefined) {
   if (value === "/checkout") return value;
   const tab = accountTabs.find((tab) => accountTabHref(tab) === value);
   if (tab) return accountTabHref(tab);
+  if (typeof value === "string" && value.startsWith("/products/") && value.length <= 170 && productSlugPattern.test(value.slice(10))) return value;
   if (typeof value === "string" && value.startsWith("/orders/") && orderIdPattern.test(value.slice(8))) return value;
   return "/account";
 }

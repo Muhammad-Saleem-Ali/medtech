@@ -63,8 +63,10 @@ export function CartPageContent() {
         <h2>Order summary</h2>
         {pricing.demo && <p className="shop-demo">Demo pricing</p>}
         <OrderTotals totals={calculateTotals(subtotal, 0, 0)} estimated />
-        {complete ? <ButtonLink href="/checkout" arrow>Go to Checkout</ButtonLink> :
-          <p className="shop-note">Online checkout is unavailable for this cart. <Link href="/contact" className="text-link">Contact us to order</Link>.</p>}
+        {complete ? <ButtonLink href="/checkout" arrow>Go to Checkout</ButtonLink> : <>
+          <p className="shop-note">Online checkout is currently unavailable. Send us your order details and we’ll help you place it.</p>
+          <ButtonLink href="/contact" variant="outline" arrow>Contact us to order</ButtonLink>
+        </>}
       </aside>
     </div>
   );

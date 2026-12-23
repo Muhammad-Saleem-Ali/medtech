@@ -105,7 +105,7 @@ export function CheckoutForm({ user, pricing, addresses }: {
   return (
     <>
       <nav aria-label="Checkout progress" className="checkout-progress">
-        <ol><li><Link href="/cart">Cart</Link></li><li aria-current="step">Checkout</li><li>Bank transfer</li></ol>
+        <ol><li><Link href="/cart">Cart</Link></li><li aria-current="step">Checkout</li><li>{pricing.demo ? "Order confirmation" : "Bank transfer"}</li></ol>
       </nav>
       <form className="shop-grid" onSubmit={submit} aria-busy={busy}>
         <div className="checkout-fields">
@@ -134,8 +134,10 @@ export function CheckoutForm({ user, pricing, addresses }: {
             <OrderTotals totals={totals} />
           </section>
           <section className="shop-panel checkout-payment">
-            <div className="payment-heading"><Landmark size={23} aria-hidden="true" /><h2>Direct bank transfer</h2></div>
-            <p className="shop-note">Bank details and your payment reference appear after you place the order. The order will await payment.</p>
+            <div className="payment-heading"><Landmark size={23} aria-hidden="true" /><h2>{pricing.demo ? "Demo checkout" : "Direct bank transfer"}</h2></div>
+            <p className="shop-note">{pricing.demo
+              ? "Place your demo order to see the order confirmation. Any sample bank details are for testing only; do not send a payment."
+              : "Bank details and your payment reference appear after you place the order. The order will await payment."}</p>
             {error && <p className="field-error checkout-error" role="alert">{error}</p>}
             <button type="submit" disabled={busy || cartBusy} aria-busy={busy} className="button button--primary">
               {busy ? "Placing Order…" : "Place Order"}{busy ? <Spinner /> : <ArrowRight size={17} aria-hidden="true" />}

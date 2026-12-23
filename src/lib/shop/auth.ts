@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { getDatabase } from "@/lib/db";
-import { getAuthSettings } from "./config";
+import { getAuthAllowedHosts, getAuthSettings } from "./config";
 import { maxPasswordLength, minPasswordLength } from "./model";
 
 async function sendAuthEmail(to: string, subject: string, text: string, demoMailPath?: string) {
@@ -33,7 +33,10 @@ function makeAuth() {
   const requireEmailVerification = settings.emailEnabled && !settings.demo;
   return betterAuth({
     appName: "Vetora",
-    baseURL: settings.origin,
+    baseURL: {
+      allowedHosts: getAuthAllowedHosts(),
+      protocol: process.env.NODE_ENV === "development" ? "auto" : "https",
+    },
     database: prismaAdapter(getDatabase(), { provider: "postgresql", transaction: true }),
     secret: settings.secret,
     disabledPaths: settings.emailEnabled ? undefined : [

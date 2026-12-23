@@ -1394,3 +1394,34 @@ html { scroll-behavior: auto; }
   .product-grid:has(> :nth-child(2):last-child),
   .featured-products .product-grid:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Show only the photographic half of the supplied banners below the copy. */
+@media (max-width: 900px) {
+  .home-hero .hero-media { top: 46%; }
+  .home-hero .hero-media img {
+    left: -100% !important;
+    width: 200% !important;
+    max-width: none;
+    clip-path: none;
+    object-position: right 28%;
+  }
+}
+@media (max-width: 540px) {
+  .home-hero .hero-media { top: 44%; }
+  .home-hero .hero-media img { object-position: right center; }
+}
+@media (max-width: 359px) {
+  .site-header .header-inner { width: calc(100% - 24px); gap: 8px; }
+  .site-header .header-actions { gap: 0; }
+  .site-header .header-actions .icon-button { width: 36px; height: 40px; }
+  .site-header .brand-mark { width: 31px; height: 31px; }
+  .site-header .brand-mark svg { width: 27px; height: 27px; }
+  .site-header .brand-name strong { font-size: 21px; }
+  .site-header .brand-name span { font-size: 6px; letter-spacing: .18em; }
+  .home-categories .category-card .category-card-name { padding-left: 8px; padding-right: 38px; }
+  .trust-strip .trust-grid { grid-template-columns: 1fr; padding: 8px 18px; }
+  .trust-grid li { justify-content: flex-start; min-height: 44px; padding: 8px 0; text-align: left; }
+  .trust-grid li + li { border-left: 0; border-top: 1px solid #cbdfee; }
+}
+
+.detail-actions .purchase-line .button { min-height: 44px; font-size: 16px; }

@@ -8,7 +8,12 @@ import { ProductGallery } from "./ProductGallery";
 import { PurchaseButton } from "@/components/shop/PurchaseButton";
 import { PriceDisplay } from "@/components/shop/PriceDisplay";
 
-export function ProductDetails({ product }: { product: CatalogProduct }) {
+export function ProductDetails({ product, signedIn, accountsAvailable }: {
+  product: CatalogProduct;
+  signedIn: boolean;
+  accountsAvailable: boolean;
+}) {
+  const loginHref = `/login?next=${encodeURIComponent(`/products/${product.slug}`)}`;
   return (
     <>
       <div className="details-layout">
@@ -30,7 +35,7 @@ export function ProductDetails({ product }: { product: CatalogProduct }) {
             </ul>
           </div>}
           <div className="detail-actions">
-            {!product.hasVariants && <PurchaseButton key={product.slug} slug={product.slug} />}
+            {!product.hasVariants && <PurchaseButton key={product.slug} slug={product.slug} signedIn={signedIn} accountsAvailable={accountsAvailable} loginHref={loginHref} />}
             {!product.hasVariants && product.unitCents && <PriceDisplay unitCents={product.unitCents} regularCents={product.regularCents} />}
             <ButtonLink href={`/contact?product=${product.slug}`} variant="outline" arrow><MessageSquareText size={18} aria-hidden="true" /> Ask about this product</ButtonLink>
           </div>
@@ -46,7 +51,7 @@ export function ProductDetails({ product }: { product: CatalogProduct }) {
                 <div>
                   <h3>{variant.name}</h3>
                   <p className="shop-note">SKU {variant.sku}</p>
-                  <PurchaseButton slug={variant.slug} />
+                  <PurchaseButton slug={variant.slug} signedIn={signedIn} accountsAvailable={accountsAvailable} loginHref={loginHref} />
                   {variant.unitCents && <PriceDisplay unitCents={variant.unitCents} regularCents={variant.regularCents} />}
                 </div>
               </article>
