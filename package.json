@@ -26,6 +26,7 @@
     "@prisma/client": "^7.10.1",
     "@tailwindcss/postcss": "^4.3.5",
     "better-auth": "^1.7.31",
+    "cloudinary": "^2.12.0",
     "country-region-data": "^4.1.0",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",

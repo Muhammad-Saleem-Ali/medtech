@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { getAdminProduct } from "@/lib/admin/products";
 import { Spinner } from "@/components/ui/LoadingStatus";
 import { saveProduct } from "../actions";
@@ -85,6 +85,42 @@ export function ProductEditor({ categories, product }: {
   const [name, setName] = useState(product?.name ?? "");
   const [customSlug, setCustomSlug] = useState<string>();
   const [hasVariants, setHasVariants] = useState(product?.hasVariants ?? false);
+  const [photoUrls, setPhotoUrls] = useState("");
+  const [cloudinaryUploading, setCloudinaryUploading] = useState(false);
+  const [cloudinaryError, setCloudinaryError] = useState<string | null>(null);
+  const [cloudinaryResult, setCloudinaryResult] = useState<{
+    url: string;
+    publicId: string;
+    width?: number;
+    height?: number;
+  } | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  async function handleCloudinaryUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setCloudinaryUploading(true);
+    setCloudinaryError(null);
+    setCopiedUrl(false);
+
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      body.append("folder", "medtech/products");
+
+      const response = await fetch("/api/upload", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok) {
+        setCloudinaryError(data.error ?? "Cloudinary upload failed.");
+        return;
+      }
+      setCloudinaryResult(data);
+    } catch {
+      setCloudinaryError("Cloudinary upload failed.");
+    } finally {
+      setCloudinaryUploading(false);
+    }
+  }
   const [variants, setVariants] = useState<Variant[]>(() => product?.variants.map((variant) => ({
     ...variant, key: variant.slug, imageName: variant.images[0]?.fileName, imageId: variant.images[0]?.id,
   })) ?? []);
@@ -213,9 +249,61 @@ export function ProductEditor({ categories, product }: {
             <label><input type="radio" name="cover" value="new" /> Use the first new photo as cover</label>
           </div>}
           <div className="admin-grid">
-            <div className="field admin-full"><label htmlFor="product-photos">Upload photos</label>
-              <input id="product-photos" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple />
-              <p className="shop-note">Up to 8 gallery photos. JPEG, PNG or WebP. New photos and variant images can total up to 3 MB per save.</p></div>
+            <div className="field admin-full">
+              <label htmlFor="cloudinary-photo">Upload image to Cloudinary</label>
+              <input
+                id="cloudinary-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={cloudinaryUploading}
+                onChange={handleCloudinaryUpload}
+              />
+              {cloudinaryUploading && <p className="shop-note">Uploading to Cloudinary...</p>}
+              {cloudinaryError && <p className="form-error" role="alert">{cloudinaryError}</p>}
+              {cloudinaryResult && (
+                <div className="admin-photo-list" style={{ marginTop: "0.5rem", flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
+                  <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                    <input
+                      type="text"
+                      readOnly
+                      value={cloudinaryResult.url}
+                      aria-label="Cloudinary image URL"
+                      onClick={(e) => e.currentTarget.select()}
+                    />
+                    <button
+                      type="button"
+                      className="button button--outline"
+                      onClick={() => {
+                        navigator.clipboard.writeText(cloudinaryResult.url);
+                        setCopiedUrl(true);
+                      }}
+                    >
+                      {copiedUrl ? "Copied" : "Copy URL"}
+                    </button>
+                    <button
+                      type="button"
+                      className="button button--outline"
+                      onClick={() => {
+                        setPhotoUrls((prev) => (prev.trim() ? `${prev.trim()}\n${cloudinaryResult.url}` : cloudinaryResult.url));
+                      }}
+                    >
+                      Add to URLs
+                    </button>
+                  </div>
+                  <p className="shop-note">Public ID: {cloudinaryResult.publicId}</p>
+                </div>
+              )}
+            </div>
+            <div className="field admin-full"><label htmlFor="product-photos">Product image URLs</label>
+              <textarea
+                id="product-photos"
+                name="photoUrls"
+                placeholder="One HTTPS image URL per line (e.g. from Cloudinary)"
+                maxLength={4500}
+                value={photoUrls}
+                onChange={(e) => setPhotoUrls(e.target.value)}
+              />
+              <p className="shop-note">Up to 8 gallery photo URLs (JPEG, PNG, or WebP). Paste Cloudinary URLs here, one per line.</p></div>
             <div className="field"><label htmlFor="product-videos">Video links</label>
               <textarea id="product-videos" name="videoLinks" placeholder="One HTTPS link per line" maxLength={4500} defaultValue={product?.videoLinks.join("\n")} /></div>
             <div className="field"><label htmlFor="product-documents">PDF and document links</label>
