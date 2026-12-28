@@ -55,7 +55,7 @@ export function Hero() {
                 <Image src={slide.src} alt={slide.alt} fill preload={index === 0} sizes="100vw" />
               </div>
               <div className="hero-panel">
-                <p className="hero-panel-kicker">VETORA / {slide.category.toUpperCase()}</p>
+                <p className="hero-panel-kicker">{slide.category.toUpperCase()}</p>
                 <h1>Everyday essentials <br />for exceptional <br /><span>veterinary care.</span></h1>
                 <p className="hero-panel-description">{slide.description}</p>
                 <Link href={slide.href} className="button button--primary hero-panel-cta" tabIndex={index === active ? 0 : -1}>

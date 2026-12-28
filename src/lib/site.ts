@@ -4,7 +4,6 @@ export const site = {
   url: process.env.SITE_URL,
   email: process.env.CONTACT_EMAIL,
   phone: process.env.CONTACT_PHONE,
-  address: process.env.CONTACT_ADDRESS,
 };
 
 export const links = [

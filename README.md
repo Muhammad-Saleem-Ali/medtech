@@ -24,7 +24,7 @@ Prisma Migrate applies the checked-in schema and adds the existing five homepage
 Copy `.env.example` to `.env.local` for local configuration or set the variables in your hosting environment.
 
 - `SITE_URL` sets the public origin for sitemap entries and share images.
-- `CONTACT_EMAIL`, `CONTACT_PHONE`, and `CONTACT_ADDRESS` populate the contact page and footer. A configured address also enables the Google Maps embed and directions link.
+- `CONTACT_EMAIL` and `CONTACT_PHONE` populate the contact page and footer.
 - `DATABASE_URL` should use Neon's pooled endpoint for app traffic. The app uses `sslmode=verify-full` for Neon hosts to verify the server certificate and hostname. `DIRECT_URL` is for migration and maintenance commands. Apply `npm run db:migrate` before starting the new release. To insert the starter categories, run `npm run db:seed`.
 - Inquiries are saved in PostgreSQL. `INQUIRY_WEBHOOK_URL` optionally receives a copy by JSON POST, with `INQUIRY_WEBHOOK_TOKEN` as a bearer token when set. The payload contains `id`, `receivedAt`, `name`, `email`, `phone`, `subject`, and `message`. The form confirms receipt after the database write. The `Inquiry.delivery` field records webhook outcomes for follow-up.
 - Catalog changes appear on subsequent server requests. Clear **Publish to storefront** in the product editor to unlist an item.

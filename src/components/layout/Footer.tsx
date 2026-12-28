@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowRight, Mail, Phone } from "lucide-react";
 import { homeCategoryHref } from "@/data/homeCategories";
 import type { CatalogCategory } from "@/data/categories";
 import { site } from "@/lib/site";
@@ -9,8 +9,8 @@ export function Footer({ categories }: { categories: CatalogCategory[] }) {
   return (
     <footer className="site-footer">
       <svg className="footer-wave" viewBox="0 0 1440 38" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 15C145 -6 273 3 385 18s223 22 356 4 242-9 375 5 229-3 324-10v21H0Z" fill="#95b8cf" />
-        <path d="M0 23c152-17 280-9 394 6s202 2 332-5 238-2 374 5 235-1 340-8v17H0Z" fill="#102b42" />
+        <path d="M0 15C145 -6 273 3 385 18s223 22 356 4 242-9 375 5 229-3 324-10v21H0Z" fill="#a8d2f2" />
+        <path d="M0 23c152-17 280-9 394 6s202 2 332-5 238-2 374 5 235-1 340-8v17H0Z" fill="#0b2357" />
       </svg>
       <div className="shell">
         <div className="footer-grid">
@@ -40,7 +40,6 @@ export function Footer({ categories }: { categories: CatalogCategory[] }) {
             <Link href="/contact"><Mail size={16} aria-hidden="true" /> Send an inquiry <ArrowRight size={13} aria-hidden="true" /></Link>
             {site.email && <a href={`mailto:${site.email}`}><Mail size={16} aria-hidden="true" />{site.email}</a>}
             {site.phone && <a href={`tel:${site.phone.replace(/[^+\d]/g, "")}`}><Phone size={16} aria-hidden="true" />{site.phone}</a>}
-            {site.address && <p className="footer-address"><MapPin size={16} aria-hidden="true" />{site.address}</p>}
           </div>
         </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Vetora. All rights reserved.</span><span>Care essentials for veterinary teams.</span></div>
