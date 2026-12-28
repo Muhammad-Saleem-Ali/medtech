@@ -3,7 +3,7 @@
 import { allCountries, type Region } from "country-region-data";
 import { Fragment, useState } from "react";
 import { addressFields, countries, type Address, type AddressKind } from "@/lib/shop/model";
-import { AddressPhoneField } from "./AddressPhoneField";
+import { PhoneField } from "@/components/ui/PhoneField";
 import { AddressSelect } from "./AddressSelect";
 
 const regionsByCountry = new Map<string, Region[]>(allCountries.map(([, code, regions]) => [code, regions]));
@@ -57,7 +57,7 @@ export function AddressFields({ type, name, address, supportedCountries, disable
             </Fragment>
           );
           if (field.key === "phone") return (
-            <AddressPhoneField key={field.key} id={id} country={country} initial={address?.phone} autoComplete={`${type} ${field.autoComplete}`} />
+            <PhoneField key={field.key} id={id} country={country} initial={address?.phone} autoComplete={`${type} ${field.autoComplete}`} />
           );
           const initial = address?.[field.key] ?? (field.key === "name" ? name : undefined);
           return (

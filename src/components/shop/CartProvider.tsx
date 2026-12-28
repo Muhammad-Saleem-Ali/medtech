@@ -30,7 +30,7 @@ type CartContextValue = {
   refreshing: boolean;
   error: string;
   pricing: ShopPricing;
-  addProduct: (slug: string) => Promise<CartStatus | "error">;
+  addProduct: (slug: string, quantity?: number) => Promise<CartStatus | "error">;
   setQuantity: (slug: string, quantity: number) => Promise<CartStatus | "error">;
   refreshCart: () => Promise<CartStatus | "error">;
 };
@@ -110,7 +110,7 @@ export function CartProvider({ pricing, enabled, children }: { pricing: ShopPric
     <CartContext.Provider value={{
       lines, ready, busy: pendingChanges.length > 0, pendingChange: pendingChanges[0], refreshing: refreshCount > 0,
       error, pricing, refreshCart,
-      addProduct: (slug) => requestCart({ type: "add", slug }),
+      addProduct: (slug, quantity = 1) => requestCart({ type: "add", slug, quantity }),
       setQuantity: (slug, quantity) => requestCart({ type: "set", slug, quantity }),
     }}>{children}</CartContext.Provider>
   );

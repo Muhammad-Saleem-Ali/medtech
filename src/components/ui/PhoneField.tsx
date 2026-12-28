@@ -16,22 +16,29 @@ function savedPhone(value: string | undefined, country: Country | undefined): Va
   return parsePhoneNumber(digits, country)?.number ?? `+${digits}` as Value;
 }
 
-export function AddressPhoneField({ id, country, initial, autoComplete }: {
+export function PhoneField({ id, country, initial, autoComplete, required = true, placeholder, error, maxLength, className = "" }: {
   id: string;
-  country: string;
+  country?: string;
   initial?: string;
   autoComplete: string;
+  required?: boolean;
+  placeholder?: string;
+  error?: string;
+  maxLength?: number;
+  className?: string;
 }) {
-  const defaultCountry = isSupportedCountry(country) ? country as Country : undefined;
+  const defaultCountry = country && isSupportedCountry(country) ? country as Country : undefined;
   const [phone, setPhone] = useState<Value | undefined>(() => savedPhone(initial, defaultCountry));
 
   return (
-    <div className="field">
-      <label htmlFor={id}>Phone</label>
+    <div className={`field ${className}`.trim()}>
+      <label htmlFor={id}>Phone{!required && <span> (optional)</span>}</label>
       <PhoneInput id={id} className="address-phone" flags={flags} defaultCountry={defaultCountry}
         international countryCallingCodeEditable={false} countrySelectProps={{ "aria-label": "Phone country code" }}
-        value={phone} onChange={setPhone} autoComplete={autoComplete} inputMode="tel" required />
+        value={phone} onChange={setPhone} autoComplete={autoComplete} inputMode="tel" required={required}
+        placeholder={placeholder} maxLength={maxLength} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} />
       <input type="hidden" name={id} value={phone?.replace(/\D/g, "") ?? ""} />
+      {error && <p className="field-error" id={`${id}-error`}>{error}</p>}
     </div>
   );
 }

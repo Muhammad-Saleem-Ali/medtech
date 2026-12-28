@@ -7,6 +7,8 @@ import { ButtonLink } from "@/components/ui/Button";
 import { ProductGallery } from "./ProductGallery";
 import { PurchaseButton } from "@/components/shop/PurchaseButton";
 import { PriceDisplay } from "@/components/shop/PriceDisplay";
+import { VariantPurchase } from "@/components/shop/VariantPurchase";
+import { ExpandableDescription } from "./ExpandableDescription";
 
 export function ProductDetails({ product, signedIn, accountsAvailable }: {
   product: CatalogProduct;
@@ -27,7 +29,7 @@ export function ProductDetails({ product, signedIn, accountsAvailable }: {
             {product.promotional && <span className="detail-meta-badge">Promotion</span>}
           </div>
           {product.summary && <p className="detail-lead">{product.summary}</p>}
-          {product.description && product.description !== product.summary && <p className="detail-summary">{product.description}</p>}
+          {product.description && product.description !== product.summary && <ExpandableDescription key={product.slug} description={product.description} />}
           {!!product.features.length && <div className="detail-feature-section">
             <h2>Key features</h2>
             <ul className="check-list">
@@ -35,7 +37,8 @@ export function ProductDetails({ product, signedIn, accountsAvailable }: {
             </ul>
           </div>}
           <div className="detail-actions">
-            {!product.hasVariants && <PurchaseButton key={product.slug} slug={product.slug} signedIn={signedIn} accountsAvailable={accountsAvailable} loginHref={loginHref} />}
+            {product.hasVariants && <VariantPurchase key={product.slug} variants={product.variants} signedIn={signedIn} accountsAvailable={accountsAvailable} loginHref={loginHref} />}
+            {!product.hasVariants && <PurchaseButton key={product.slug} slug={product.slug} name={product.name} signedIn={signedIn} accountsAvailable={accountsAvailable} loginHref={loginHref} />}
             {!product.hasVariants && product.unitCents && <PriceDisplay unitCents={product.unitCents} regularCents={product.regularCents} />}
             <ButtonLink href={`/contact?product=${product.slug}`} variant="outline" arrow><MessageSquareText size={18} aria-hidden="true" /> Ask about this product</ButtonLink>
           </div>
@@ -51,8 +54,6 @@ export function ProductDetails({ product, signedIn, accountsAvailable }: {
                 <div>
                   <h3>{variant.name}</h3>
                   <p className="shop-note">SKU {variant.sku}</p>
-                  <PurchaseButton slug={variant.slug} signedIn={signedIn} accountsAvailable={accountsAvailable} loginHref={loginHref} />
-                  {variant.unitCents && <PriceDisplay unitCents={variant.unitCents} regularCents={variant.regularCents} />}
                 </div>
               </article>
             ))}

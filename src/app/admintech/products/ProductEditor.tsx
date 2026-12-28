@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/LoadingStatus";
 import { saveProduct } from "../actions";
 
 type Product = Awaited<ReturnType<typeof getAdminProduct>>;
+type UploadedImage = { url: string; publicId: string; width?: number; height?: number };
 type Variant = {
   key: string;
   slug?: string;
@@ -29,6 +30,10 @@ function dollars(cents?: number | null) {
 function makeSlug(name: string) {
   return name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120).replace(/-$/, "");
+}
+
+function imageUrls(value: string) {
+  return new Set(value.split(/\r?\n/).map((url) => url.trim()).filter(Boolean));
 }
 
 function PriceFields({ priceName, actualName, priceCents, regularCents }: {
@@ -86,22 +91,18 @@ export function ProductEditor({ categories, product }: {
   const [customSlug, setCustomSlug] = useState<string>();
   const [hasVariants, setHasVariants] = useState(product?.hasVariants ?? false);
   const [photoUrls, setPhotoUrls] = useState("");
+  const [photoUrlError, setPhotoUrlError] = useState("");
   const [cloudinaryUploading, setCloudinaryUploading] = useState(false);
   const [cloudinaryError, setCloudinaryError] = useState<string | null>(null);
-  const [cloudinaryResult, setCloudinaryResult] = useState<{
-    url: string;
-    publicId: string;
-    width?: number;
-    height?: number;
-  } | null>(null);
-  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [cloudinaryResults, setCloudinaryResults] = useState<UploadedImage[]>([]);
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
   async function handleCloudinaryUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     setCloudinaryUploading(true);
     setCloudinaryError(null);
-    setCopiedUrl(false);
+    setCopiedUrl(null);
 
     try {
       const body = new FormData();
@@ -114,7 +115,8 @@ export function ProductEditor({ categories, product }: {
         setCloudinaryError(data.error ?? "Cloudinary upload failed.");
         return;
       }
-      setCloudinaryResult(data);
+      setCloudinaryResults((current) => [data, ...current.filter(({ url }) => url !== data.url)]);
+      if (photoUrlError === "Wait for the image upload to finish before saving.") setPhotoUrlError("");
     } catch {
       setCloudinaryError("Cloudinary upload failed.");
     } finally {
@@ -134,9 +136,27 @@ export function ProductEditor({ categories, product }: {
     field?.focus();
   }
 
+  function showPhotoUrlError(message: string) {
+    setError("");
+    setPhotoUrlError(message);
+    const field = document.getElementById("product-photos");
+    field?.focus();
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
+    if (cloudinaryUploading) {
+      showPhotoUrlError("Wait for the image upload to finish before saving.");
+      return;
+    }
+    const enteredUrls = imageUrls(photoUrls);
+    if (cloudinaryResults.some(({ url }) => !enteredUrls.has(url))) {
+      showPhotoUrlError("Add every uploaded image URL to Product image URLs before saving.");
+      return;
+    }
+    setPhotoUrlError("");
     const data = new FormData(event.currentTarget);
     const photoBytes = [...data.values()].reduce((sum, value) => sum + (value instanceof File ? value.size : 0), 0);
     if (photoBytes > 3_000_000) {
@@ -260,13 +280,13 @@ export function ProductEditor({ categories, product }: {
               />
               {cloudinaryUploading && <p className="shop-note">Uploading to Cloudinary...</p>}
               {cloudinaryError && <p className="form-error" role="alert">{cloudinaryError}</p>}
-              {cloudinaryResult && (
-                <div className="admin-photo-list" style={{ marginTop: "0.5rem", flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
+              {cloudinaryResults.map((uploaded) => (
+                <div key={uploaded.url} className="admin-photo-list" style={{ marginTop: "0.5rem", flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
                   <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
                     <input
                       type="text"
                       readOnly
-                      value={cloudinaryResult.url}
+                      value={uploaded.url}
                       aria-label="Cloudinary image URL"
                       onClick={(e) => e.currentTarget.select()}
                     />
@@ -274,25 +294,28 @@ export function ProductEditor({ categories, product }: {
                       type="button"
                       className="button button--outline"
                       onClick={() => {
-                        navigator.clipboard.writeText(cloudinaryResult.url);
-                        setCopiedUrl(true);
+                        navigator.clipboard.writeText(uploaded.url);
+                        setCopiedUrl(uploaded.url);
                       }}
                     >
-                      {copiedUrl ? "Copied" : "Copy URL"}
+                      {copiedUrl === uploaded.url ? "Copied" : "Copy URL"}
                     </button>
                     <button
                       type="button"
                       className="button button--outline"
                       onClick={() => {
-                        setPhotoUrls((prev) => (prev.trim() ? `${prev.trim()}\n${cloudinaryResult.url}` : cloudinaryResult.url));
+                        const next = imageUrls(photoUrls).has(uploaded.url) ? photoUrls : photoUrls.trim() ? `${photoUrls.trim()}\n${uploaded.url}` : uploaded.url;
+                        setPhotoUrls(next);
+                        const enteredUrls = imageUrls(next);
+                        if (cloudinaryResults.every(({ url }) => enteredUrls.has(url))) setPhotoUrlError("");
                       }}
                     >
-                      Add to URLs
+                      {imageUrls(photoUrls).has(uploaded.url) ? "Added to URLs" : "Add to URLs"}
                     </button>
                   </div>
-                  <p className="shop-note">Public ID: {cloudinaryResult.publicId}</p>
+                  <p className="shop-note">Public ID: {uploaded.publicId}</p>
                 </div>
-              )}
+              ))}
             </div>
             <div className="field admin-full"><label htmlFor="product-photos">Product image URLs</label>
               <textarea
@@ -301,9 +324,17 @@ export function ProductEditor({ categories, product }: {
                 placeholder="One HTTPS image URL per line (e.g. from Cloudinary)"
                 maxLength={4500}
                 value={photoUrls}
-                onChange={(e) => setPhotoUrls(e.target.value)}
+                aria-invalid={!!photoUrlError}
+                aria-describedby={photoUrlError ? "product-photos-help product-photos-error" : "product-photos-help"}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setPhotoUrls(next);
+                  const enteredUrls = imageUrls(next);
+                  if (cloudinaryResults.every(({ url }) => enteredUrls.has(url))) setPhotoUrlError("");
+                }}
               />
-              <p className="shop-note">Up to 8 gallery photo URLs (JPEG, PNG, or WebP). Paste Cloudinary URLs here, one per line.</p></div>
+              <p className="shop-note" id="product-photos-help">Up to 8 gallery photo URLs (JPEG, PNG, or WebP). Paste Cloudinary URLs here, one per line.</p>
+              {photoUrlError && <p className="field-error" id="product-photos-error" role="alert">{photoUrlError}</p>}</div>
             <div className="field"><label htmlFor="product-videos">Video links</label>
               <textarea id="product-videos" name="videoLinks" placeholder="One HTTPS link per line" maxLength={4500} defaultValue={product?.videoLinks.join("\n")} /></div>
             <div className="field"><label htmlFor="product-documents">PDF and document links</label>

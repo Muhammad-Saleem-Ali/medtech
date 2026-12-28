@@ -38,19 +38,26 @@ export function HomeFAQ() {
   return (
     <section className="section shell home-help" id="faq">
       <div className="home-faq">
-        <h2>Frequently Asked Questions</h2>
-        {questions.map(({ question, answer }) => (
+        <span className="home-help-eyebrow">Helpful answers</span>
+        <h2>Frequently asked questions</h2>
+        <p className="home-faq-intro">Find the details you need before choosing supplies for your practice.</p>
+        {questions.map(({ question, answer }, index) => (
           <details key={question}>
-            <summary>{question}<Plus size={18} aria-hidden="true" /></summary>
+            <summary>
+              <span className="home-faq-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              <span className="home-faq-question">{question}</span>
+              <span className="home-faq-toggle"><Plus size={18} aria-hidden="true" /></span>
+            </summary>
             <p>{answer}</p>
           </details>
         ))}
       </div>
       <div className="home-contact-card">
-        <Mail size={39} strokeWidth={1.6} aria-hidden="true" />
+        <div className="home-contact-icon"><Mail size={28} strokeWidth={1.7} aria-hidden="true" /></div>
+        <span className="home-contact-eyebrow">Here to help</span>
         <h2>Need product guidance?</h2>
         <p>Tell us what your practice needs and we’ll help you find the right options.</p>
-        <Link href="/contact" className="button button--primary">Contact us <ArrowRight size={17} aria-hidden="true" /></Link>
+        <Link href="/contact" className="button button--white">Contact us <ArrowRight size={18} aria-hidden="true" /></Link>
       </div>
     </section>
   );

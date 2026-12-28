@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, CircleCheck } from "lucide-react";
 import { Spinner } from "@/components/ui/LoadingStatus";
+import { PhoneField } from "@/components/ui/PhoneField";
 import { inquiryLimits, parseInquiry, validateInquiry, type InquiryErrors, type InquiryField } from "@/lib/inquiries";
 
 const inputs = [
@@ -17,11 +18,13 @@ export function ContactForm({ productName }: { productName?: string }) {
   const [status, setStatus] = useState("");
   const [success, setSuccess] = useState(false);
   const [sending, setSending] = useState(false);
+  const [phoneResetKey, setPhoneResetKey] = useState(0);
 
   function showErrors(form: HTMLFormElement, nextErrors: InquiryErrors) {
     setErrors(nextErrors);
     setStatus("Check the highlighted fields and try again.");
-    const field = form.elements.namedItem(Object.keys(nextErrors)[0]);
+    const key = Object.keys(nextErrors)[0];
+    const field = key === "phone" ? form.querySelector<HTMLInputElement>("#phone") : form.elements.namedItem(key);
     if (field instanceof HTMLElement) field.focus();
   }
 
@@ -53,6 +56,7 @@ export function ContactForm({ productName }: { productName?: string }) {
         setStatus(data.error || "Your inquiry could not be received. Please try again.");
       } else {
         form.reset();
+        setPhoneResetKey((key) => key + 1);
         setSuccess(true);
         setStatus("Your inquiry has been received.");
       }
@@ -72,7 +76,11 @@ export function ContactForm({ productName }: { productName?: string }) {
       <h2>Send an inquiry</h2>
       <p className="contact-form-intro">Ask a product question, request information, or tell us what your clinic needs.</p>
       <div className="form-grid">
-        {inputs.map((input) => (
+        {inputs.map((input) => input.key === "phone" ? (
+          <PhoneField key={`phone-${phoneResetKey}`} id="phone" country="US" autoComplete="tel" required={false}
+            placeholder="Your phone number" maxLength={inquiryLimits.phone}
+            error={errors.phone} className="field--phone" />
+        ) : (
           <div className={`field field--${input.key}`} key={input.key}>
             <label htmlFor={input.key}>{input.label} {!input.required && <span>(optional)</span>}</label>
             <input id={input.key} name={input.key} type={input.type} required={input.required}

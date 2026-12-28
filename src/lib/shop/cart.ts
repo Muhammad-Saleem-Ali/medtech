@@ -28,7 +28,13 @@ export function parseCartChange(value: unknown): CartChange | undefined {
     return;
   }
   if (typeof value.slug !== "string" || value.slug.length > 160 || !productSlugPattern.test(value.slug)) return;
-  if (value.type === "add") return { type: "add", slug: value.slug };
+  if (value.type === "add") {
+    const quantity = value.quantity === undefined ? 1 : value.quantity;
+    if (typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 1 && quantity <= maxQuantity) {
+      return { type: "add", slug: value.slug, quantity };
+    }
+    return;
+  }
   if (value.type === "set" && typeof value.quantity === "number" && Number.isInteger(value.quantity) &&
     value.quantity >= 0 && value.quantity <= maxQuantity) return { type: "set", slug: value.slug, quantity: value.quantity };
 }
@@ -85,7 +91,7 @@ async function applyChange(tx: Prisma.TransactionClient, cartId: string, change:
   if (!product) return "unavailable";
   const key = { cartId, slug };
   const existing = await tx.cartItem.findUnique({ where: { cartId_slug: key } });
-  const quantity = change.type === "add" ? (existing?.quantity ?? 0) + 1 : change.quantity;
+  const quantity = change.type === "add" ? (existing?.quantity ?? 0) + change.quantity : change.quantity;
   if (quantity > maxQuantity) return "maximum";
   if (!existing && await tx.cartItem.count({ where: { cartId } }) >= maxCartLines) return "full";
   await tx.cartItem.upsert({ where: { cartId_slug: key }, create: { ...key, quantity }, update: { quantity } });

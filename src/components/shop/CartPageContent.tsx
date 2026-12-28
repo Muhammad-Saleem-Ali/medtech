@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ImageIcon, ShoppingCart, Trash2 } from "lucide-react";
-import { calculateTotals, formatMoney, getUnitPrice, maxQuantity } from "@/lib/shop/model";
+import { calculateTotals, formatMoney, getUnitPrice } from "@/lib/shop/model";
 import { ButtonLink } from "@/components/ui/Button";
 import { LoadingStatus, Spinner } from "@/components/ui/LoadingStatus";
 import { useCart } from "./CartProvider";
 import { CartRetry } from "./CartRetry";
 import { OrderTotals } from "./OrderTotals";
+import { QuantityStepper } from "./QuantityStepper";
 
 export function CartPageContent() {
   const { lines, pricing, ready, busy, pendingChange, error, setQuantity } = useCart();
@@ -43,12 +44,9 @@ export function CartPageContent() {
                 <h2><Link href={`/products/${productSlug ?? slug}`}>{name}</Link></h2>
                 <p>{price ? `${formatMoney(price)} each` : "Unavailable for online purchase"}</p>
               </div>
-              <label className="cart-quantity">
-                <span className="sr-only">Quantity for {name}</span>
-                <select disabled={busy} aria-busy={updating} value={updating ? change.quantity : quantity} onChange={(event) => setQuantity(slug, Number(event.target.value))}>
-                  {Array.from({ length: maxQuantity }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
-                </select>
-              </label>
+              <div className="cart-quantity" aria-busy={updating}>
+                <QuantityStepper value={updating ? change.quantity : quantity} onChange={(next) => setQuantity(slug, next)} label={name} disabled={busy} compact />
+              </div>
               <span className="cart-line-total">{updating ? <Spinner /> : price ? formatMoney(price * quantity) : "—"}</span>
               <button type="button" className="icon-button cart-remove" disabled={busy} aria-busy={removing} onClick={() => setQuantity(slug, 0)}
                 aria-label={removing ? `Removing ${name} from cart` : `Remove ${name} from cart`}>

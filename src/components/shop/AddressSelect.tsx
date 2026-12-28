@@ -81,7 +81,9 @@ export function AddressSelect({ id, label, options, value, onChange, placeholder
     <div className="field" onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     }}>
-      <label id={`${id}-label`} htmlFor={id}>{label}{optional && <span> (optional)</span>}</label>
+      <label id={`${id}-label`} htmlFor={id}>
+        {label}{optional ? <span> (optional)</span> : <><span className="required-mark" aria-hidden="true"> *</span><span className="sr-only"> (required)</span></>}
+      </label>
       <div className="address-select">
         <button ref={trigger} type="button" id={id} className="address-select-trigger" disabled={disabled}
           aria-labelledby={`${id}-label ${id}-value`} aria-haspopup="dialog" aria-expanded={open && !disabled}
