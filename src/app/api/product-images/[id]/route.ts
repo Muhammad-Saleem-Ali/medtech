@@ -8,9 +8,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const image = await getDatabase().productImage.findFirst({
     where: { id, product: publishedProduct },
-    select: { content: true, mimeType: true },
+    select: { url: true, content: true, mimeType: true },
   });
   if (!image) return new Response(null, { status: 404 });
+  if (image.url) return Response.redirect(image.url, 302);
+  if (!image.content || !image.mimeType) return new Response(null, { status: 404 });
 
   return new Response(Buffer.from(image.content), { headers: {
     "Content-Type": image.mimeType,

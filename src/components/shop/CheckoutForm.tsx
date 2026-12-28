@@ -82,9 +82,19 @@ export function CheckoutForm({ user, pricing, addresses, firstOrderEligible }: {
       event.currentTarget.querySelector<HTMLButtonElement>("#shipping-country")?.focus();
       return;
     }
+    if (!shipping.region.trim()) {
+      setError("Choose a state or province for your shipping address.");
+      event.currentTarget.querySelector<HTMLElement>("#shipping-region")?.focus();
+      return;
+    }
     if (!billing.country) {
       setError("Choose a country for your billing address.");
       event.currentTarget.querySelector<HTMLButtonElement>("#billing-country")?.focus();
+      return;
+    }
+    if (!billing.region.trim()) {
+      setError("Choose a state or province for your billing address.");
+      event.currentTarget.querySelector<HTMLElement>("#billing-region")?.focus();
       return;
     }
     setBusy(true);

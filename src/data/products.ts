@@ -2,6 +2,8 @@ export type CatalogVariant = {
   slug: string;
   name: string;
   sku: string | null;
+  summary: string;
+  description: string;
   unitCents: number | null;
   regularCents: number | null;
   images: string[];
@@ -10,8 +12,6 @@ export type CatalogVariant = {
 export type CatalogProduct = CatalogVariant & {
   category: string;
   categoryName: string;
-  summary: string;
-  description: string;
   metaTitle: string | null;
   metaDescription: string | null;
   metaKeywords: string[];

@@ -40,7 +40,7 @@ export function parseCheckout(value: unknown): CheckoutInput | { error: string }
 
   const billing = parseAddress(value.billing);
   const shipping = parseAddress(value.shipping);
-  if (!billing || !shipping) return { error: "Check both addresses, including the country and phone number." };
+  if (!billing || !shipping) return { error: "Check both addresses, including the country, state or province, and phone number." };
 
   const lines = parseCartLines(value.lines);
   if (!lines) return { error: "Check the items and quantities in your cart." };

@@ -54,6 +54,11 @@ export function SavedAddressCard({ name, address, useForBilling }: { name: strin
       event.currentTarget.querySelector<HTMLButtonElement>("#shipping-country")?.focus();
       return;
     }
+    if (!shipping.region.trim()) {
+      setError("Choose a state or province for your shipping address.");
+      event.currentTarget.querySelector<HTMLElement>("#shipping-region")?.focus();
+      return;
+    }
     void change(shipping, data.has("use-for-billing"));
   }
 

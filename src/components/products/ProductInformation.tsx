@@ -3,14 +3,12 @@
 import { useState, type KeyboardEvent } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { CatalogProduct } from "@/data/products";
-import { CatalogImage } from "@/components/ui/CatalogImage";
 import { ExpandableDescription } from "./ExpandableDescription";
 
-export function ProductInformation({ product }: { product: CatalogProduct }) {
+export function ProductInformation({ product, description }: { product: CatalogProduct; description: string }) {
   const sections = [
-    { id: "product-description", label: "Description", visible: !!product.description },
+    { id: "product-description", label: "Description", visible: !!description },
     { id: "product-specifications", label: "Additional information", visible: !!product.specifications.length },
-    { id: "product-variants", label: "Available variants", visible: !!product.variants.length },
     { id: "product-resources", label: "Videos and documents", visible: !!(product.videoLinks.length || product.documentLinks.length) },
   ].filter(({ visible }) => visible);
   const [selected, setSelected] = useState(sections[0]?.id ?? "");
@@ -48,22 +46,13 @@ export function ProductInformation({ product }: { product: CatalogProduct }) {
             tabIndex={0} hidden={active !== id} key={id}>
             {active === id && id === "product-description" && <>
               <h2>Description</h2>
-              <ExpandableDescription description={product.description} />
+              <ExpandableDescription key={description} description={description} />
             </>}
             {active === id && id === "product-specifications" && <>
               <h2>Additional information</h2>
               <dl className="product-information-specs">{product.specifications.map(([label, value]) => (
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
               ))}</dl>
-            </>}
-            {active === id && id === "product-variants" && <>
-              <h2>Available variants</h2>
-              <div className="product-variants">
-                {product.variants.map((variant) => <article key={variant.slug} className="product-variant">
-                  <span className="product-variant-thumb"><CatalogImage src={variant.images[0]} alt="" width={90} height={80} compact /></span>
-                  <div><h3>{variant.name}</h3><p className="shop-note">SKU {variant.sku}</p></div>
-                </article>)}
-              </div>
             </>}
             {active === id && id === "product-resources" && <>
               <h2>Videos and documents</h2>

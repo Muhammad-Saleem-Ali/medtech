@@ -7,6 +7,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
   const href = `/products/${product.slug}`;
   const variantPrices = product.variants.flatMap((variant) => variant.unitCents && variant.unitCents > 0 ? [variant.unitCents] : []);
   const variantPrice = variantPrices.length ? Math.min(...variantPrices) : null;
+  const variantMaxPrice = variantPrices.length ? Math.max(...variantPrices) : null;
 
   return (
     <article className="product-card featured-product-card">
@@ -18,7 +19,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
         <Link href={href} className="featured-product-name">{product.name}</Link>
         {product.summary && <p className="featured-product-summary">{product.summary}</p>}
         {product.sku && <p className="featured-product-sku">SKU {product.sku}</p>}
-        <ProductCardActions slug={product.slug} unitCents={product.unitCents} variantPrice={variantPrice} hasVariants={product.hasVariants} />
+        <ProductCardActions slug={product.slug} unitCents={product.unitCents} variantPrice={variantPrice} variantMaxPrice={variantMaxPrice} hasVariants={product.hasVariants} />
       </div>
     </article>
   );

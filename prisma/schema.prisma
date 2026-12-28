@@ -169,8 +169,9 @@ model ProductImage {
   productSlug String
   product     Product @relation(fields: [productSlug], references: [slug], onDelete: Cascade)
   fileName    String
-  mimeType    String
-  content     Bytes
+  url         String?
+  mimeType    String?
+  content     Bytes?
   position    Int
 
   @@index([productSlug, position])

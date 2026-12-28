@@ -19,9 +19,14 @@ type Variant = {
   sku?: string | null;
   unitCents?: number | null;
   regularCents?: number | null;
+  summary?: string;
+  description?: string;
   position: number;
   imageName?: string;
   imageId?: string;
+  imageUrl?: string;
+  removePhoto?: boolean;
+  removedImageUrl?: string;
 };
 
 function dollars(cents?: number | null) {
@@ -50,14 +55,14 @@ function PriceFields({ priceName, actualName, priceCents, regularCents }: {
 
   return <>
     <div className="field"><label htmlFor={priceName}>Price (USD)</label>
-      <input id={priceName} name={priceName} type="number" min="0.01" max="100000" step="0.01" value={selling}
+      <input id={priceName} name={priceName} type="number" min="0.01" max="100000" step="0.01" value={selling} required
         onChange={(event) => {
           const value = event.target.value;
           setSelling(value);
           setDiscount(actual && value && Number(actual) >= Number(value)
             ? String(Math.round((1 - Number(value) / Number(actual)) * 10000) / 100) : "");
         }} />
-      <p className="shop-note">Leave blank for an inquiry-only product.</p>
+      <p className="shop-note">A selling price is required.</p>
     </div>
     <div className="field"><label htmlFor={actualName}>Actual price (USD)</label>
       <input id={actualName} name={actualName} type="number" min="0.01" max="100000" step="0.01" value={actual}
@@ -126,7 +131,10 @@ export function ProductEditor({ categories, product }: {
   }
   const [variants, setVariants] = useState<Variant[]>(() => product?.variants.map((variant) => ({
     ...variant, key: variant.slug, imageName: variant.images[0]?.fileName, imageId: variant.images[0]?.id,
+    imageUrl: variant.images[0]?.url ?? "",
   })) ?? []);
+  const [uploadingVariant, setUploadingVariant] = useState<string | null>(null);
+  const [variantUploadError, setVariantUploadError] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -145,11 +153,44 @@ export function ProductEditor({ categories, product }: {
     field?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
+  async function uploadVariantPhoto(key: string, event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setVariantUploadError((current) => ({ ...current, [key]: "" }));
+    if (file.size > 3_000_000 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setVariantUploadError((current) => ({ ...current, [key]: "Choose a JPEG, PNG, or WebP image under 3 MB." }));
+      return;
+    }
+    setUploadingVariant(key);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      body.append("folder", "medtech/products/variants");
+      const response = await fetch("/api/upload", { method: "POST", body });
+      const result = await response.json();
+      if (!response.ok || typeof result.url !== "string") throw new Error(result.error ?? "Cloudinary upload failed.");
+      setVariants((current) => current.map((variant) => variant.key === key ? { ...variant, imageUrl: result.url, imageName: file.name, removePhoto: false } : variant));
+    } catch (cause) {
+      setVariantUploadError((current) => ({ ...current, [key]: cause instanceof Error ? cause.message : "Cloudinary upload failed." }));
+    } finally {
+      setUploadingVariant(null);
+      event.target.value = "";
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
     if (cloudinaryUploading) {
       showPhotoUrlError("Wait for the image upload to finish before saving.");
+      return;
+    }
+    if (uploadingVariant) {
+      showError("Wait for the variant photo upload to finish before saving.");
+      return;
+    }
+    if (Object.values(variantUploadError).some(Boolean)) {
+      showError("Resolve the variant photo upload error before saving.");
       return;
     }
     const enteredUrls = imageUrls(photoUrls);
@@ -367,15 +408,31 @@ export function ProductEditor({ categories, product }: {
                   <input id={`name-${variant.key}`} name={`name-${variant.key}`} defaultValue={variant.name} maxLength={160} required /></div>
                 <div className="field"><label htmlFor={`sku-${variant.key}`}>SKU</label>
                   <input id={`sku-${variant.key}`} name={`sku-${variant.key}`} defaultValue={variant.sku ?? ""} maxLength={80} required /></div>
+                <div className="field admin-full"><label htmlFor={`summary-${variant.key}`}>Short description</label>
+                  <textarea id={`summary-${variant.key}`} name={`summary-${variant.key}`} rows={2} maxLength={400} defaultValue={variant.summary ?? ""} />
+                  <p className="shop-note">Leave blank to use the main product short description.</p></div>
+                <div className="field admin-full"><label htmlFor={`description-${variant.key}`}>Full description</label>
+                  <textarea id={`description-${variant.key}`} name={`description-${variant.key}`} rows={4} maxLength={12000} defaultValue={variant.description ?? ""} />
+                  <p className="shop-note">Leave blank to use the main product description.</p></div>
                 <PriceFields priceName={`price-${variant.key}`} actualName={`actual-price-${variant.key}`}
                   priceCents={variant.unitCents} regularCents={variant.regularCents} />
                 <div className="field"><label htmlFor={`position-${variant.key}`}>Position</label>
                   <input id={`position-${variant.key}`} name={`position-${variant.key}`} type="number" min={0} max={9999} defaultValue={variant.position} required /></div>
-                <div className="field admin-full"><label htmlFor={`photo-${variant.key}`}>Variant photo</label>
-                  <input id={`photo-${variant.key}`} name={`photo-${variant.key}`} type="file" accept="image/jpeg,image/png,image/webp" />
+                <div className="field admin-full"><label htmlFor={`photo-${variant.key}`}>Upload variant photo to Cloudinary</label>
+                  <input id={`photo-${variant.key}`} type="file" accept="image/jpeg,image/png,image/webp"
+                    disabled={uploadingVariant !== null} onChange={(event) => uploadVariantPhoto(variant.key, event)} />
+                  <input type="hidden" name={`photo-url-${variant.key}`} value={variant.imageUrl ?? ""} />
+                  {uploadingVariant === variant.key && <p className="shop-note">Uploading to Cloudinary…</p>}
+                  {variantUploadError[variant.key] && <p className="field-error" role="alert">{variantUploadError[variant.key]}</p>}
+                  {variant.imageUrl && <p className="shop-note">Cloudinary URL saved with this variant: {variant.imageUrl}</p>}
                   <div className="admin-photo-list">
-                    <div className="admin-photo-thumb"><CatalogImage src={variant.imageId ? `/admintech/images/${variant.imageId}` : null} alt="" width={64} height={56} compact /></div>
-                    {variant.imageId && <label className="admin-inline"><input type="checkbox" name={`remove-photo-${variant.key}`} /> Remove {variant.imageName}</label>}
+                    <div className="admin-photo-thumb"><CatalogImage src={variant.removePhoto ? null : variant.imageUrl || (variant.imageId ? `/admintech/images/${variant.imageId}` : null)} alt="" width={64} height={56} compact /></div>
+                    {(variant.imageId || variant.imageUrl || variant.removePhoto) && <label className="admin-inline"><input type="checkbox" name={`remove-photo-${variant.key}`} checked={!!variant.removePhoto}
+                      onChange={(event) => setVariants((current) => current.map((item) => item.key === variant.key ? {
+                        ...item, removePhoto: event.target.checked,
+                        removedImageUrl: event.target.checked ? item.imageUrl : "",
+                        imageUrl: event.target.checked ? "" : item.removedImageUrl ?? "",
+                      } : item))} /> Remove {variant.imageName || "photo"}</label>}
                   </div></div>
               </div>
               <button className="text-link" type="button" onClick={() => setVariants(variants.filter(({ key }) => key !== variant.key))}>

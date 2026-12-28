@@ -1,0 +1,4 @@
+ALTER TABLE "ProductImage"
+  ADD COLUMN "url" TEXT,
+  ALTER COLUMN "mimeType" DROP NOT NULL,
+  ALTER COLUMN "content" DROP NOT NULL;

@@ -21,7 +21,7 @@ export function PurchaseButton({ slug, name, signedIn, accountsAvailable, loginH
   const [status, setStatus] = useState("");
   const [quantity, setQuantity] = useState(1);
   const price = getUnitPrice(pricing.prices, slug);
-  if (!price) return null;
+  if (!price) return <p className="shop-note">Price on request</p>;
   if (!signedIn) return (
     <div className="purchase-block">
       <div className="purchase-line">

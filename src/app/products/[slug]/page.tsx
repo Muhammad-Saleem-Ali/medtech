@@ -5,7 +5,7 @@ import { ProductDetails } from "@/components/products/ProductDetails";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { relatedProducts } from "@/data/products";
-import { getCatalog } from "@/lib/catalog";
+import { getCatalog, getProductImageFingerprints } from "@/lib/catalog";
 import { getAuthSettings } from "@/lib/shop/config";
 import { getShopSession } from "@/lib/shop/session";
 import { site } from "@/lib/site";
@@ -37,11 +37,12 @@ export default async function ProductPage({ params }: Props) {
   const product = products.find((item) => item.slug === slug);
   if (!product) notFound();
   const related = relatedProducts(product, products);
+  const imageFingerprints = await getProductImageFingerprints(product);
 
   return (
     <div className="shell product-page">
       <Breadcrumbs items={[{ name: "Products", href: "/products" }, { name: product.name }]} />
-      <ProductDetails product={product} signedIn={!!session} accountsAvailable={getAuthSettings().available} />
+      <ProductDetails product={product} imageFingerprints={imageFingerprints} signedIn={!!session} accountsAvailable={getAuthSettings().available} />
       {related.length > 0 && <section className="section related-products">
         <SectionHeading title="Related products" />
         <ProductGrid products={related} />

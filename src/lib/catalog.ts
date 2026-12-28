@@ -2,14 +2,14 @@ import { cache } from "react";
 import { connection } from "next/server";
 import type { CatalogCategory } from "@/data/categories";
 import { productImageUrl, starterProductImageUrl, type CatalogProduct, type CatalogVariant } from "@/data/products";
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "./db";
 
 type Catalog = { categories: CatalogCategory[]; products: CatalogProduct[]; saleProducts: CatalogVariant[] };
 const productOrder = [{ position: "asc" }, { slug: "asc" }] as const;
-const images = { select: { id: true }, orderBy: [{ position: "asc" }, { id: "asc" }] } as const;
-function catalogImages(slug: string, photos: { id: string }[]) {
-  if (photos.length) return photos.map(({ id }) => productImageUrl(id));
+const images = { select: { id: true, url: true }, orderBy: [{ position: "asc" }, { id: "asc" }] } as const;
+function catalogImages(slug: string, photos: { id: string; url: string | null }[]) {
+  if (photos.length) return photos.map(({ id, url }) => url ?? productImageUrl(id));
   const starterImage = starterProductImageUrl(slug);
   return starterImage ? [starterImage] : [];
 }
@@ -18,6 +18,22 @@ export const publishedProduct = {
   OR: [{ parentSlug: null }, { parent: { managed: true, active: true, hasVariants: true } }],
 } satisfies Prisma.ProductWhereInput;
 export const purchasableProduct = { ...publishedProduct, hasVariants: false } satisfies Prisma.ProductWhereInput;
+
+export async function getProductImageFingerprints(product: CatalogProduct) {
+  const sources = [...product.images, ...product.variants.flatMap((variant) => variant.images)];
+  const ids = [...new Set(sources.flatMap((source) => {
+    const match = /^\/api\/product-images\/([0-9a-f-]{36})$/.exec(source);
+    return match ? [match[1]] : [];
+  }))];
+  if (ids.length < 2) return {} as Record<string, string>;
+
+  const photos = await getDatabase().$queryRaw<{ id: string; hash: string }[]>`
+    SELECT "id", md5("content") AS "hash"
+    FROM "ProductImage"
+    WHERE "id" IN (${Prisma.join(ids)}) AND "content" IS NOT NULL
+  `;
+  return Object.fromEntries(photos.map(({ id, hash }) => [productImageUrl(id), hash]));
+}
 
 export const getCatalog = cache(async (): Promise<Catalog> => {
   await connection();
@@ -37,7 +53,8 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
         variants: {
           where: { managed: true, active: true },
           orderBy: [...productOrder],
-          select: { slug: true, name: true, sku: true, unitCents: true, regularCents: true, images: { ...images, orderBy: [...images.orderBy] } },
+          select: { slug: true, name: true, sku: true, summary: true, description: true,
+            unitCents: true, regularCents: true, images: { ...images, orderBy: [...images.orderBy] } },
         },
       },
     }),
@@ -52,7 +69,7 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
     specifications: specifications as CatalogProduct["specifications"],
     images: catalogImages(details.slug, photos),
     variants: variants.map(({ images: variantPhotos, ...variant }) => ({
-      ...variant, images: variantPhotos.map(({ id }) => productImageUrl(id)),
+      ...variant, images: variantPhotos.map(({ id, url }) => url ?? productImageUrl(id)),
     })),
   }));
   return {

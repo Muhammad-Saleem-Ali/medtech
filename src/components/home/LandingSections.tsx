@@ -43,6 +43,7 @@ function LandingProductCard({ product }: { product: CatalogProduct }) {
   const href = `/products/${product.slug}`;
   const variantPrices = product.variants.flatMap((variant) => variant.unitCents && variant.unitCents > 0 ? [variant.unitCents] : []);
   const price = product.unitCents ?? (variantPrices.length ? Math.min(...variantPrices) : null);
+  const maximum = variantPrices.length ? Math.max(...variantPrices) : null;
 
   return (
     <article className="landing-product-card">
@@ -53,7 +54,9 @@ function LandingProductCard({ product }: { product: CatalogProduct }) {
       <div className="landing-product-copy">
         <Link href={href} className="landing-product-name">{product.name}</Link>
         <span className="landing-product-meta">{product.sku ? `SKU ${product.sku}` : "Explore product details"}</span>
-        {price != null && <span className="landing-product-price">{product.hasVariants ? "From " : ""}{formatMoney(price)}</span>}
+        <span className="landing-product-price">{price != null
+          ? `${formatMoney(price)}${product.hasVariants && maximum !== null && maximum > price ? ` – ${formatMoney(maximum)}` : ""}`
+          : "Price on request"}</span>
         <Link href={href} className="landing-product-action">View details <ArrowRight size={15} aria-hidden="true" /></Link>
       </div>
     </article>

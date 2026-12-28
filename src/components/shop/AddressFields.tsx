@@ -7,7 +7,6 @@ import { PhoneField } from "@/components/ui/PhoneField";
 import { AddressSelect } from "./AddressSelect";
 
 const regionsByCountry = new Map<string, Region[]>(allCountries.map(([, code, regions]) => [code, regions]));
-const noRegion = { value: "", label: "No state or province" };
 
 export function AddressFields({ type, name, address, supportedCountries, disabled, embedded = false }: {
   type: AddressKind;
@@ -45,13 +44,13 @@ export function AddressFields({ type, name, address, supportedCountries, disable
                 }} />
               {country && !regions.length ? (
                 <div className="field">
-                  <label htmlFor={id}>{field.label}<span> (optional)</span></label>
+                  <label htmlFor={id}>{field.label}</label>
                   <input id={id} name={id} key={country} value={region} onChange={(event) => setRegion(event.target.value)}
-                    maxLength={field.max} autoComplete={`${type} ${field.autoComplete}`} />
+                    required maxLength={field.max} autoComplete={`${type} ${field.autoComplete}`} />
                 </div>
               ) : (
                 <AddressSelect key={country} id={id} label={field.label} placeholder={country ? "Select state or province" : "Select a country first"}
-                  searchLabel="Search states or provinces" optional disabled={!country} options={[noRegion, ...regionOptions]}
+                  searchLabel="Search states or provinces" disabled={!country} options={regionOptions}
                   value={matchingRegion ? matchingRegion.value : region} onChange={setRegion} />
               )}
             </Fragment>

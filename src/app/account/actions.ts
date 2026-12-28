@@ -9,7 +9,7 @@ import { getShopSession } from "@/lib/shop/session";
 export async function updateSavedAddress(value: unknown, useForBilling: unknown): Promise<{ address: Address | null } | { error: string }> {
   if (typeof useForBilling !== "boolean") return { error: "Choose whether to use this address for billing." };
   const address = value === null ? null : parseAddress(value);
-  if (address === undefined) return { error: "Check the address fields, including the country and phone number." };
+  if (address === undefined) return { error: "Check the address fields, including the country, state or province, and phone number." };
 
   try {
     const session = await getShopSession();

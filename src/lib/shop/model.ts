@@ -142,8 +142,8 @@ export const addressFields = [
   { key: "company", label: "Clinic or company", autoComplete: "organization", max: 120, required: false },
   { key: "line1", label: "Street address", autoComplete: "address-line1", max: 160, required: true },
   { key: "line2", label: "Apartment, suite or unit", autoComplete: "address-line2", max: 120, required: false },
+  { key: "region", label: "State or province", autoComplete: "address-level1", max: 100, required: true },
   { key: "city", label: "City", autoComplete: "address-level2", max: 100, required: true },
-  { key: "region", label: "State or province", autoComplete: "address-level1", max: 100, required: false },
   { key: "postalCode", label: "ZIP or postal code", autoComplete: "postal-code", max: 24, required: false },
   { key: "phone", label: "Phone", autoComplete: "tel", max: 35, required: true },
 ] as const;

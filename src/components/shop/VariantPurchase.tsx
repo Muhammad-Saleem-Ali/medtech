@@ -1,34 +1,45 @@
 "use client";
 
-import { useId, useState } from "react";
 import type { CatalogVariant } from "@/data/products";
 import { PriceDisplay } from "./PriceDisplay";
 import { PurchaseButton } from "./PurchaseButton";
 import { useCart } from "./CartProvider";
-import { getUnitPrice } from "@/lib/shop/model";
+import { formatMoney, getUnitPrice } from "@/lib/shop/model";
 
-export function VariantPurchase({ variants, signedIn, accountsAvailable, loginHref }: {
+export function VariantPurchase({ variants, selectedSlug, onSelect, signedIn, accountsAvailable, loginHref }: {
   variants: CatalogVariant[];
+  selectedSlug: string;
+  onSelect: (slug: string) => void;
   signedIn: boolean;
   accountsAvailable: boolean;
   loginHref: string;
 }) {
-  const selectId = useId();
-  const [selectedSlug, setSelectedSlug] = useState("");
   const { pricing } = useCart();
-  const purchasable = variants.filter((variant) => getUnitPrice(pricing.prices, variant.slug) > 0);
-  const selected = purchasable.find((variant) => variant.slug === selectedSlug) ?? purchasable[0];
-
-  if (!selected) return null;
+  const selected = variants.find((variant) => variant.slug === selectedSlug);
+  const prices = variants.map((variant) => getUnitPrice(pricing.prices, variant.slug)).filter((value) => value > 0);
+  const minimum = prices.length ? Math.min(...prices) : null;
+  const maximum = prices.length ? Math.max(...prices) : null;
+  const selectedPrice = selected ? getUnitPrice(pricing.prices, selected.slug) : 0;
 
   return (
     <div className="detail-variant-purchase">
-      <label htmlFor={selectId}>Choose an option</label>
-      <select id={selectId} value={selected.slug} onChange={(event) => setSelectedSlug(event.target.value)}>
-        {purchasable.map((variant) => <option key={variant.slug} value={variant.slug}>{variant.name}</option>)}
-      </select>
-      <PurchaseButton key={selected.slug} slug={selected.slug} name={selected.name} signedIn={signedIn} accountsAvailable={accountsAvailable} loginHref={loginHref} />
-      <PriceDisplay unitCents={getUnitPrice(pricing.prices, selected.slug)} regularCents={selected.regularCents} />
+      <div className="variant-choice-heading">
+        <span id="variant-choice-label">Select variation</span>
+        {selected && <button className="text-link" type="button" onClick={() => onSelect("")}>Clear selection</button>}
+      </div>
+      <div className="variant-choices" role="group" aria-labelledby="variant-choice-label">
+        {variants.map((variant) => <button key={variant.slug} type="button" className={`variant-choice${selectedSlug === variant.slug ? " variant-choice--selected" : ""}`}
+          aria-pressed={selectedSlug === variant.slug} onClick={() => onSelect(variant.slug)}>{variant.name}</button>)}
+      </div>
+      {!selected && <>
+        {minimum !== null && <p className="product-price variant-price-range">{formatMoney(minimum)}{maximum !== null && maximum !== minimum ? ` – ${formatMoney(maximum)}` : ""}</p>}
+        <p className="variant-selection-note" role="status">Select a variation to see its price and buying options.</p>
+      </>}
+      {selected && selectedPrice > 0 && <>
+        <PurchaseButton key={selected.slug} slug={selected.slug} name={selected.name} signedIn={signedIn} accountsAvailable={accountsAvailable} loginHref={loginHref} />
+        <PriceDisplay unitCents={selectedPrice} regularCents={selected.regularCents} />
+      </>}
+      {selected && selectedPrice === 0 && <p className="variant-selection-note" role="status">Contact us for pricing on this variation.</p>}
     </div>
   );
 }
