@@ -53,15 +53,15 @@ export function Header({ categories }: { categories: CatalogCategory[] }) {
   return (
     <>
       <a href="#main-content" className="skip-link">Skip to content</a>
-      <div className="announcement">
+      <div className={`announcement ${pathname === "/" ? "announcement--home" : ""}`}>
         <span>Everyday supplies for veterinary care</span>
         <Link href="/contact" onClick={closeMenus}>Get product support <ArrowRight size={13} aria-hidden="true" /></Link>
       </div>
-      <header className="site-header" ref={headerRef}>
+      <header className={`site-header ${pathname === "/" ? "site-header--home" : ""}`} ref={headerRef}>
         <div className="shell header-inner">
           <Brand onClick={closeMenus} />
           <nav aria-label="Main navigation" id="main-navigation" className={`main-navigation ${mobileOpen ? "is-open" : ""}`}>
-            {links.map(({ href, label }) => {
+            {links.filter(({ href }) => href !== "/quality").map(({ href, label }) => {
               const active = pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
               const link = <Link href={href} onClick={closeMenus} className={active ? "nav-link is-active" : "nav-link"} aria-current={pathname === href ? "page" : undefined}>{label}</Link>;
               return href === "/products" ? (

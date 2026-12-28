@@ -1,7 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ImageIcon } from "lucide-react";
 import type { CatalogProduct } from "@/data/products";
+import { CatalogImage } from "@/components/ui/CatalogImage";
 import { ProductCardActions } from "./ProductCardActions";
 
 export function ProductCard({ product }: { product: CatalogProduct }) {
@@ -12,7 +11,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
   return (
     <article className="product-card featured-product-card">
       <Link href={href} className="featured-product-photo" aria-label={`View ${product.name}`}>
-        {product.images[0] ? <Image src={product.images[0]} alt={product.name} fill sizes="(max-width: 540px) 85vw, (max-width: 900px) 46vw, 25vw" unoptimized /> : <ImageIcon size={32} aria-hidden="true" />}
+        <CatalogImage src={product.images[0]} alt={product.name} fill sizes="(max-width: 540px) 85vw, (max-width: 900px) 46vw, 25vw" />
       </Link>
       <div className="featured-product-info">
         <span className="featured-product-category">{product.categoryName}</span>

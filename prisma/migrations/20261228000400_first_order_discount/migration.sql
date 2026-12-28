@@ -1,0 +1,2 @@
+ALTER TABLE "StoreOrder" ADD COLUMN "discountCents" BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE "StoreOrder" ADD COLUMN "promoCode" TEXT;

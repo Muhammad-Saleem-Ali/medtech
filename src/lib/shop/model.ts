@@ -6,6 +6,7 @@ export const maxPasswordLength = 128;
 export type CartLine = { slug: string; quantity: number };
 export type CartItem = CartLine & { name: string; productSlug?: string; image?: string };
 export type CartChange = { type: "add"; slug: string; quantity: number } | { type: "set"; slug: string; quantity: number } | { type: "import"; lines: CartLine[] };
+export type CartMutation = Exclude<CartChange, { type: "import" }>;
 export type CartStatus = "saved" | "maximum" | "full" | "unavailable";
 export type OrderLine = CartLine & { name: string; unitCents: number };
 
@@ -25,6 +26,17 @@ export function parseCartLines(value: unknown): CartLine[] | undefined {
     lines.set(line.slug, line.quantity);
   }
   return [...lines].map(([slug, quantity]) => ({ slug, quantity }));
+}
+
+export function cartUnitCount(lines: CartLine[], pending: CartMutation[] = []) {
+  const quantities = new Map(lines.map(({ slug, quantity }) => [slug, quantity]));
+  for (const change of pending) {
+    const current = quantities.get(change.slug) ?? 0;
+    const next = change.type === "add" ? Math.min(maxQuantity, current + change.quantity) : change.quantity;
+    if (next > 0) quantities.set(change.slug, next);
+    else quantities.delete(change.slug);
+  }
+  return [...quantities.values()].reduce((total, quantity) => total + quantity, 0);
 }
 
 export type PriceList = Record<string, number>;
@@ -54,6 +66,7 @@ export function usesShippingForBilling(addresses: SavedAddresses) {
 
 export type Totals = {
   subtotalCents: number;
+  discountCents: number;
   shippingCents: number;
   taxCents: number;
   totalCents: number;
@@ -74,9 +87,16 @@ export function formatMoney(cents: number) {
   return money.format(cents / 100);
 }
 
-export function calculateTotals(subtotalCents: number, shippingCents: number, taxBasisPoints: number): Totals {
-  const taxCents = Math.round(subtotalCents * taxBasisPoints / 10_000);
-  return { subtotalCents, shippingCents, taxCents, totalCents: subtotalCents + shippingCents + taxCents };
+export const firstOrderPromoCode = "FIRST15";
+
+export function firstOrderDiscountCents(subtotalCents: number) {
+  return Math.round(subtotalCents * 0.15);
+}
+
+export function calculateTotals(subtotalCents: number, shippingCents: number, taxBasisPoints: number, discountCents = 0): Totals {
+  const discountedSubtotal = subtotalCents - discountCents;
+  const taxCents = Math.round(discountedSubtotal * taxBasisPoints / 10_000);
+  return { subtotalCents, discountCents, shippingCents, taxCents, totalCents: discountedSubtotal + shippingCents + taxCents };
 }
 
 export const orderIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;

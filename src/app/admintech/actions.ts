@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { adminSession, signInAdmin, signOutAdmin } from "@/lib/admin/session";
 import { writeProduct } from "@/lib/admin/products";
 import { writeCategory } from "@/lib/admin/categories";
+import { writeBlogPost } from "@/lib/admin/blog";
 
 export async function adminLogin(_previous: string, input: FormData) {
   const email = input.get("email");
@@ -49,6 +50,21 @@ export async function saveCategory(editId: string | null, data: FormData) {
     revalidatePath("/");
     revalidatePath("/products");
     revalidatePath(`/admintech/categories/${result.id}/edit`);
+  }
+  return result;
+}
+
+export async function saveBlogPost(editSlug: string | null, data: FormData) {
+  if (!await adminSession()) return { error: "Your admin session expired. Sign in again." };
+  if (editSlug !== null && (typeof editSlug !== "string" || editSlug.length > 120)) return { error: "Invalid article." };
+  const result = await writeBlogPost(data, editSlug);
+  if ("slug" in result) {
+    revalidatePath("/");
+    revalidatePath("/blog");
+    revalidatePath(`/blog/${result.slug}`);
+    revalidatePath("/admintech/blogs");
+    revalidatePath(`/admintech/blogs/${result.slug}/edit`);
+    revalidatePath("/sitemap.xml");
   }
   return result;
 }

@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Spinner } from "@/components/ui/LoadingStatus";
+import { CatalogImage } from "@/components/ui/CatalogImage";
 import { saveCategory } from "../actions";
 
 type Category = {
@@ -103,9 +103,9 @@ export function CategoryEditor({ category }: { category: Category | null }) {
       <section className="shop-panel">
         <h2>Category image</h2>
         <p className="shop-note">The image appears on the homepage category card. JPEG, PNG or WebP, up to 3 MB.</p>
-        {category?.image && <div className="admin-category-preview">
-          <Image src={category.image} alt={category.name} width={180} height={130} unoptimized />
-          <span>{category.imageFileName ?? "Current image"}</span>
+        {category && <div className="admin-category-preview">
+          <span className="admin-category-preview-image"><CatalogImage src={category.image} alt={category.name} width={180} height={130} /></span>
+          <span>{category.image ? category.imageFileName ?? "Current image" : "No image uploaded"}</span>
         </div>}
         <div className="field"><label htmlFor="category-image">{category ? "Replace image" : "Upload image"}</label>
           <input id="category-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required={!category} /></div>

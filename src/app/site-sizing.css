@@ -1,0 +1,62 @@
+/* Shared content width and typography across the storefront and admin pages. */
+:root { --site-content-width: 1440px; }
+
+body { font-size: 14px; }
+
+/* Use a lighter Poppins weight for headings on every page. */
+body :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 500 !important;
+}
+
+/* Keep interface text at 14px while preserving heading and wordmark sizes. */
+body :not(h1, h2, h3, h4, h5, h6, h1 *, h2 *, h3 *, h4 *, h5 *, h6 *, svg, svg *, .brand-name strong) {
+  font-size: 14px !important;
+}
+
+.shell,
+.product-page,
+.trust-strip,
+.site-header--home .header-inner,
+.landing-highlights,
+.landing-categories,
+.landing-discount,
+.landing-products,
+.landing-promotion,
+.home-landing .home-help {
+  width: min(var(--site-content-width), calc(100% - 64px));
+  max-width: var(--site-content-width);
+  margin-inline: auto;
+}
+
+.announcement--home {
+  padding-inline: max(32px, calc((100% - var(--site-content-width)) / 2));
+}
+
+.landing-hero-copy {
+  margin-left: max(48px, calc((100% - 1344px) / 2));
+}
+
+.landing-hero-controls {
+  left: max(48px, calc((100% - 1344px) / 2));
+}
+
+@media (max-width: 760px) {
+  .shell,
+  .product-page,
+  .trust-strip,
+  .site-header--home .header-inner,
+  .landing-highlights,
+  .landing-categories,
+  .landing-discount,
+  .landing-products,
+  .landing-promotion,
+  .home-landing .home-help {
+    width: calc(100% - 32px);
+  }
+}
+
+@media (max-width: 600px) {
+  .site-header--home .header-inner { width: calc(100% - 30px); }
+  .landing-hero-copy { margin-left: 24px; }
+  .landing-hero-controls { left: 24px; }
+}

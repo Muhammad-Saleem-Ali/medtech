@@ -5,7 +5,7 @@ import { parseAddress } from "./addresses";
 import { lockCart } from "./cart";
 import { getShopPricing } from "./config";
 import {
-  calculateTotals, getUnitPrice, isObject, orderIdPattern, parseCartLines,
+  calculateTotals, firstOrderDiscountCents, firstOrderPromoCode, getUnitPrice, isObject, orderIdPattern, parseCartLines,
   type Address, type CartLine, type OrderLine, type ShopPricing, type Totals,
 } from "./model";
 
@@ -18,6 +18,7 @@ type Order = {
   shipping: Address;
   lines: OrderLine[];
   totals: Totals;
+  promoCode: string | null;
 };
 
 type CheckoutInput = {
@@ -26,6 +27,7 @@ type CheckoutInput = {
   billing: Address;
   shipping: Address;
   expectedTotalCents: number;
+  promoCode: string | null;
 };
 
 export type OrderResult = { orderId: string } | { error: string };
@@ -44,7 +46,14 @@ export function parseCheckout(value: unknown): CheckoutInput | { error: string }
   if (!lines) return { error: "Check the items and quantities in your cart." };
   if (!lines.length) return { error: "Add at least one product to your cart." };
 
-  return { key: value.key, lines, billing, shipping, expectedTotalCents: value.expectedTotalCents };
+  const promoCode = typeof value.promoCode === "string" ? value.promoCode.trim().toUpperCase() : null;
+  if (promoCode && promoCode !== firstOrderPromoCode) return { error: "This promo code is not valid." };
+
+  return { key: value.key, lines, billing, shipping, expectedTotalCents: value.expectedTotalCents, promoCode };
+}
+
+export async function isFirstOrderEligible(userId: string) {
+  return !(await getDatabase().storeOrder.findFirst({ where: { userId }, select: { id: true } }));
 }
 
 export async function recordOrder(
@@ -59,6 +68,7 @@ export async function recordOrder(
   try {
     return await db.$transaction(async (tx): Promise<OrderResult> => {
       const hasCart = cartId && await lockCart(tx, cartId);
+      await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${owner.id} FOR UPDATE`;
       const existing = await tx.storeOrder.findUnique(match);
       if (existing) return { orderId: existing.id };
       if (!pricing.available) return { error: "Online checkout is currently unavailable. Contact us to order." };
@@ -88,7 +98,11 @@ export async function recordOrder(
       }
 
       const subtotal = lines.reduce((sum, line) => sum + line.unitCents * line.quantity, 0);
-      const totals = calculateTotals(subtotal, pricing.shippingCents, pricing.taxBasisPoints);
+      if (input.promoCode && await tx.storeOrder.findFirst({ where: { userId: owner.id }, select: { id: true } })) {
+        return { error: "FIRST15 is available only on your first order." };
+      }
+      const discount = input.promoCode ? firstOrderDiscountCents(subtotal) : 0;
+      const totals = calculateTotals(subtotal, pricing.shippingCents, pricing.taxBasisPoints, discount);
       if (totals.totalCents !== input.expectedTotalCents) {
         return { error: "The order total has changed. Refresh checkout to review the updated amount." };
       }
@@ -96,7 +110,7 @@ export async function recordOrder(
       const order = await tx.storeOrder.create({
         data: {
           userId: owner.id, checkoutKey: input.key, demo: pricing.demo, email: owner.email,
-          billing: input.billing, shipping: input.shipping, ...totals,
+          billing: input.billing, shipping: input.shipping, ...totals, promoCode: input.promoCode,
           lines: { create: lines.map((line, position) => ({ ...line, position })) },
         },
         select: { id: true },
@@ -120,10 +134,10 @@ export async function getOrder(id: string, userId: string): Promise<Order | unde
   });
   if (!order) return;
   return {
-    id: order.id, createdAt: order.createdAt.toISOString(), demo: order.demo, email: order.email,
+    id: order.id, createdAt: order.createdAt.toISOString(), demo: order.demo, email: order.email, promoCode: order.promoCode,
     billing: order.billing as Address, shipping: order.shipping as Address, lines: order.lines,
     totals: {
-      subtotalCents: Number(order.subtotalCents), shippingCents: Number(order.shippingCents),
+      subtotalCents: Number(order.subtotalCents), discountCents: Number(order.discountCents), shippingCents: Number(order.shippingCents),
       taxCents: Number(order.taxCents), totalCents: Number(order.totalCents),
     },
   };

@@ -18,6 +18,7 @@ export type CatalogProduct = CatalogVariant & {
   features: string[];
   specifications: [label: string, value: string][];
   featured: boolean;
+  hotSelling: boolean;
   surgicalSet: boolean;
   promotional: boolean;
   hasVariants: boolean;
@@ -28,6 +29,12 @@ export type CatalogProduct = CatalogVariant & {
 
 export function productImageUrl(id: string) {
   return `/api/product-images/${id}`;
+}
+
+const starterProductImages = new Set(["barrier-surgeon-gown", "24x24-barrier-pack-wrap", "patient-drape-lg"]);
+
+export function starterProductImageUrl(slug: string) {
+  return starterProductImages.has(slug) ? `/images/products/${slug}.webp` : null;
 }
 
 export function relatedProducts(product: CatalogProduct, products: CatalogProduct[]) {

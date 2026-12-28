@@ -1,10 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { parseCartLines, type CartChange, type CartItem, type CartStatus, type ShopPricing } from "@/lib/shop/model";
+import { cartUnitCount, parseCartLines, type CartChange, type CartItem, type CartMutation, type CartStatus, type ShopPricing } from "@/lib/shop/model";
 
 const legacyKey = "vetora-cart";
-type CartMutation = Exclude<CartChange, { type: "import" }>;
 
 function readLegacyCart() {
   try {
@@ -24,6 +23,7 @@ function clearLegacyCart() {
 
 type CartContextValue = {
   lines: CartItem[];
+  count: number;
   ready: boolean;
   busy: boolean;
   pendingChange?: CartMutation;
@@ -37,8 +37,8 @@ type CartContextValue = {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-export function CartProvider({ pricing, enabled, children }: { pricing: ShopPricing; enabled: boolean; children: ReactNode }) {
-  const [lines, setLines] = useState<CartItem[]>([]);
+export function CartProvider({ pricing, enabled, initialLines, children }: { pricing: ShopPricing; enabled: boolean; initialLines: CartItem[]; children: ReactNode }) {
+  const [lines, setLines] = useState<CartItem[]>(initialLines);
   const [ready, setReady] = useState(!enabled);
   const [pendingChanges, setPendingChanges] = useState<CartMutation[]>([]);
   const [refreshCount, setRefreshCount] = useState(0);
@@ -108,7 +108,7 @@ export function CartProvider({ pricing, enabled, children }: { pricing: ShopPric
 
   return (
     <CartContext.Provider value={{
-      lines, ready, busy: pendingChanges.length > 0, pendingChange: pendingChanges[0], refreshing: refreshCount > 0,
+      lines, count: cartUnitCount(lines, pendingChanges), ready, busy: pendingChanges.length > 0, pendingChange: pendingChanges[0], refreshing: refreshCount > 0,
       error, pricing, refreshCart,
       addProduct: (slug, quantity = 1) => requestCart({ type: "add", slug, quantity }),
       setQuantity: (slug, quantity) => requestCart({ type: "set", slug, quantity }),

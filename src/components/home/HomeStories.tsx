@@ -36,13 +36,12 @@ export function AboutFeature() {
   return (
     <section className="section shell about-feature">
       <div className="about-image">
-        <Image src="/images/veterinary-team.webp" alt="Two veterinary professionals reviewing equipment together" fill sizes="(max-width: 760px) 92vw, 50vw" />
+        <Image src="/images/hero.webp" alt="Veterinarian gently caring for a dog" fill sizes="(max-width: 760px) 92vw, 50vw" />
       </div>
       <div className="about-copy">
         <p className="eyebrow">About Vetora</p>
-        <h2>Focused on the tools veterinary teams reach for.</h2>
+        <h2>Focused on the essentials veterinary teams reach for.</h2>
         <p>Vetora brings everyday supplies and care essentials into one catalog for veterinary clinics and animal hospitals.</p>
-        <ButtonLink href="/about" variant="outline" arrow>About Us</ButtonLink>
       </div>
     </section>
   );
@@ -54,9 +53,13 @@ export function ContactCTA() {
       <div className="shell contact-cta-inner">
         <div className="contact-cta-copy">
           <span className="contact-cta-icon"><MessageSquareText size={28} aria-hidden="true" /></span>
-          <div><h2>Equipping your practice?</h2><p>Talk to us about products, variants, or a clinic-wide inquiry.</p></div>
+          <div>
+            <p className="contact-cta-eyebrow">Here to help your team</p>
+            <h2>Equipping your practice?</h2>
+            <p>Tell us what your team needs. We can help with products, options, and larger orders.</p>
+          </div>
         </div>
-        <ButtonLink href="/contact" variant="white">Contact Us <ArrowRight size={17} aria-hidden="true" /></ButtonLink>
+        <ButtonLink href="/contact">Contact Us <ArrowRight size={17} aria-hidden="true" /></ButtonLink>
       </div>
     </section>
   );

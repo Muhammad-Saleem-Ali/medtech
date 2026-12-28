@@ -1,11 +1,22 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/manrope";
+import { cookies } from "next/headers";
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
+import "@fontsource/poppins/800.css";
 import "./globals.css";
+import "./home.css";
+import "./site-sizing.css";
+import "./blog.css";
+import "./hot-selling.css";
+import "./product-detail.css";
+import "./spacing.css";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { site } from "@/lib/site";
 import { CartProvider } from "@/components/shop/CartProvider";
+import { cartCookie, cartIdFromCookie, readCart } from "@/lib/shop/cart";
 import { getCatalog } from "@/lib/catalog";
 import { getShopPricing } from "@/lib/shop/config";
 import { visibleCatalogCategories } from "@/data/homeCategories";
@@ -18,12 +29,17 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { categories, saleProducts } = await getCatalog();
+  const cookieStore = await cookies();
+  const cartId = cartIdFromCookie(cookieStore.get(cartCookie)?.value);
+  const [{ categories, saleProducts }, initialLines] = await Promise.all([
+    getCatalog(),
+    cartId && process.env.DATABASE_URL ? readCart(cartId).catch(() => []) : Promise.resolve([]),
+  ]);
   const visibleCategories = visibleCatalogCategories(categories);
   return (
     <html lang="en">
       <body>
-        <CartProvider pricing={getShopPricing(saleProducts)} enabled={!!process.env.DATABASE_URL}>
+        <CartProvider pricing={getShopPricing(saleProducts)} enabled={!!process.env.DATABASE_URL} initialLines={initialLines}>
           <Header categories={visibleCategories} />
           <main id="main-content" tabIndex={-1}>{children}</main>
           <Footer categories={visibleCategories} />

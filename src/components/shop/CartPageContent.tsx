@@ -1,8 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { ImageIcon, ShoppingCart, Trash2 } from "lucide-react";
+import { ShoppingCart, Trash2 } from "lucide-react";
 import { calculateTotals, formatMoney, getUnitPrice } from "@/lib/shop/model";
 import { ButtonLink } from "@/components/ui/Button";
 import { LoadingStatus, Spinner } from "@/components/ui/LoadingStatus";
@@ -10,6 +9,7 @@ import { useCart } from "./CartProvider";
 import { CartRetry } from "./CartRetry";
 import { OrderTotals } from "./OrderTotals";
 import { QuantityStepper } from "./QuantityStepper";
+import { CatalogImage } from "@/components/ui/CatalogImage";
 
 export function CartPageContent() {
   const { lines, pricing, ready, busy, pendingChange, error, setQuantity } = useCart();
@@ -38,7 +38,7 @@ export function CartPageContent() {
           return (
             <article className="cart-line" key={slug}>
               <Link href={`/products/${productSlug ?? slug}`} className="cart-thumb" tabIndex={-1} aria-hidden="true">
-                {image ? <Image src={image} alt="" width={72} height={72} unoptimized /> : <ImageIcon size={24} />}
+                <CatalogImage src={image} alt="" width={72} height={72} compact />
               </Link>
               <div className="cart-line-copy">
                 <h2><Link href={`/products/${productSlug ?? slug}`}>{name}</Link></h2>
@@ -59,7 +59,6 @@ export function CartPageContent() {
       </section>
       <aside className="shop-panel shop-summary">
         <h2>Order summary</h2>
-        {pricing.demo && <p className="shop-demo">Demo pricing</p>}
         <OrderTotals totals={calculateTotals(subtotal, 0, 0)} estimated />
         {complete ? <ButtonLink href="/checkout" arrow>Go to Checkout</ButtonLink> : <>
           <p className="shop-note">Online checkout is currently unavailable. Send us your order details and we’ll help you place it.</p>

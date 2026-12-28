@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, FolderPlus } from "lucide-react";
 import { adminSession } from "@/lib/admin/session";
 import { getAdminCategories } from "@/lib/admin/categories";
+import { CatalogImage } from "@/components/ui/CatalogImage";
 
 export default async function AdminCategoriesPage() {
   if (!await adminSession()) redirect("/admintech");
@@ -19,7 +19,7 @@ export default async function AdminCategoriesPage() {
       <tbody>{categories.map((category) => {
         const image = category.imageMimeType ? `/api/category-images/${encodeURIComponent(category.id)}?v=${category.updatedAt?.getTime() ?? 0}` : category.imagePath;
         return <tr key={category.id}>
-          <th scope="row"><span className="admin-category-cell">{image && <Image src={image} alt="" width={54} height={44} unoptimized />}{category.name}</span></th>
+          <th scope="row"><span className="admin-category-cell"><span className="admin-category-thumb"><CatalogImage src={image} alt="" width={54} height={44} compact /></span>{category.name}</span></th>
           <td>{category.id}</td><td>{category._count.products}</td><td>{category.position}</td>
           <td>{category.active ? "Published" : "Draft"}</td>
           <td><Link className="text-link" href={`/admintech/categories/${category.id}/edit`} aria-label={`Edit ${category.name}`}>Edit</Link></td>

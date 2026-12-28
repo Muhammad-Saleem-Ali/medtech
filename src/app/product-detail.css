@@ -1,0 +1,71 @@
+/* Product detail layout keeps the existing purchase and product card components. */
+.product-page { padding-block: 30px 82px; }
+.product-page .breadcrumbs { margin-bottom: 0; }
+.product-page .details-layout { grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: clamp(34px, 4.5vw, 72px); margin-top: 28px; }
+
+.product-page .product-gallery { display: block; min-width: 0; }
+.product-page .gallery-image { width: 100%; aspect-ratio: 1.14; border: 1px solid #e3ebf3; border-radius: 5px; background: #f8fafc; }
+.product-page .gallery-image img { object-fit: contain; padding: clamp(18px, 2.7vw, 40px); }
+.product-page .gallery-thumb-strip { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.product-page .gallery-thumbs { display: flex; min-width: 0; flex-wrap: nowrap; gap: 10px; margin: 0; }
+.product-page .gallery-thumbs button { width: clamp(70px, 8vw, 105px); height: clamp(70px, 8vw, 105px); flex: 0 0 auto; border: 1px solid #d9e5ee; border-radius: 5px; background: #f8fafc; transition: border-color .2s, box-shadow .2s; }
+.product-page .gallery-thumbs button:hover { border-color: #71a9d7; }
+.product-page .gallery-thumbs button[aria-pressed="true"] { border: 2px solid #1268aa; box-shadow: 0 0 0 2px #dcefff; }
+.product-page .gallery-thumbs img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+.product-page .gallery-thumb-arrow { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid #c9deed; border-radius: 50%; background: #fff; color: #0c5b95; }
+.product-page .gallery-thumb-arrow:hover:not(:disabled) { background: #eaf5fc; border-color: #7eb4d9; }
+.product-page .gallery-thumb-arrow:disabled { cursor: default; opacity: .35; }
+
+.product-page .detail-copy { padding: 3px 0 0; }
+.product-page .detail-category { padding: 0; border: 0; border-radius: 0; background: none; color: #1972ac; font-size: 14px; font-weight: 750; letter-spacing: .11em; }
+.product-page .detail-copy h1 { max-width: 650px; margin-top: 12px; font-size: clamp(1.9rem, 2.5vw, 2.7rem); line-height: 1.14; }
+.product-page .detail-meta { margin-top: 14px; color: #61718a; }
+.product-page .detail-lead { max-width: 660px; margin-top: 22px; color: #415675; font-size: 16px; font-weight: 450; line-height: 1.7; }
+.product-page .detail-feature-section { margin-top: 24px; padding-top: 22px; }
+.product-page .detail-feature-section .check-list { gap: 9px; margin-top: 13px; }
+.product-page .detail-actions { gap: 12px; margin-top: 27px; padding: 24px 0 0; border: 0; border-top: 1px solid #d9e5ee; border-radius: 0; background: none; }
+.product-page .detail-actions .purchase-line { gap: 12px 18px; }
+.product-page .detail-actions .purchase-controls { gap: 10px; }
+.product-page .detail-actions > .button--outline { margin-top: 3px; }
+
+.product-page .product-information { display: grid; grid-template-columns: minmax(190px, .25fr) minmax(0, 1fr); gap: clamp(28px, 4.5vw, 70px); margin-top: clamp(46px, 5vw, 72px); padding-block: 34px 44px; border-top: 1px solid #dce7ef; border-bottom: 1px solid #dce7ef; }
+.product-page .product-information-nav { display: flex; flex-direction: column; align-self: stretch; gap: 3px; padding-right: 22px; border-right: 1px solid #dce7ef; }
+.product-page .product-information-nav button { display: block; width: 100%; padding: 11px 13px; border-radius: 5px; color: #4c627e; font-weight: 700; text-align: left; }
+.product-page .product-information-nav button[aria-selected="true"],
+.product-page .product-information-nav button:hover { background: #eaf5fc; color: #0d629c; }
+.product-page .product-information-content { min-width: 0; }
+.product-page .product-information-panel { scroll-margin-top: 26px; }
+.product-page .product-information-panel h2 { margin: 0; font-size: clamp(1.25rem, 1.8vw, 1.55rem); }
+.product-page .product-information-panel .detail-description { margin-top: 15px; }
+.product-page .product-information-panel .detail-summary { margin: 0; color: #405673; line-height: 1.8; white-space: pre-line; }
+.product-page .product-information-specs { margin-top: 15px; }
+.product-page .product-information-specs > div { display: grid; grid-template-columns: minmax(145px, .32fr) minmax(0, 1fr); gap: 18px; padding: 13px 0; border-bottom: 1px solid #e5edf4; }
+.product-page .product-information-specs > div:last-child { border-bottom: 0; }
+.product-page .product-information-specs dt { color: #173b64; font-weight: 700; }
+.product-page .product-information-specs dd { color: #526781; }
+.product-page .product-variants, .product-page .product-resources { margin-top: 16px; }
+.product-page .related-products { padding-top: 54px; }
+.product-page .related-products .section-heading { margin-bottom: 25px; }
+.product-page .related-products .section-heading h2 { font-size: clamp(1.5rem, 2vw, 2rem); }
+
+@media (max-width: 900px) {
+  .product-page .details-layout { grid-template-columns: 1fr; gap: 30px; }
+  .product-page .product-gallery, .product-page .detail-copy { max-width: 720px; }
+}
+
+@media (max-width: 650px) {
+  .product-page { padding-block: 21px 64px; }
+  .product-page .details-layout { margin-top: 21px; }
+  .product-page .gallery-image { aspect-ratio: 1.05; }
+  .product-page .gallery-image img { padding: 13px; }
+  .product-page .gallery-thumbs button { width: clamp(54px, 16vw, 76px); height: clamp(54px, 16vw, 76px); }
+  .product-page .gallery-thumb-arrow { width: 32px; height: 32px; flex-basis: 32px; }
+  .product-page .gallery-thumb-strip:has(.gallery-thumb-arrow) .gallery-thumbs { flex: 1; gap: 5px; justify-content: space-between; }
+  .product-page .gallery-thumb-strip:has(.gallery-thumb-arrow) .gallery-thumbs button { width: clamp(46px, 12vw, 68px); height: clamp(46px, 12vw, 68px); }
+  .product-page .detail-copy h1 { font-size: clamp(1.8rem, 7vw, 2.3rem); }
+  .product-page .product-information { grid-template-columns: 1fr; gap: 22px; padding-block: 24px 32px; }
+  .product-page .product-information-nav { flex-direction: row; overflow-x: auto; gap: 4px; padding: 0 0 9px; border: 0; border-bottom: 1px solid #dce7ef; white-space: nowrap; }
+  .product-page .product-information-nav button { width: auto; flex: none; padding: 8px 10px; }
+  .product-page .product-information-specs > div { grid-template-columns: 1fr; gap: 2px; }
+  .product-page .related-products { padding-top: 45px; }
+}

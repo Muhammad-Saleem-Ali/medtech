@@ -33,6 +33,7 @@ export function Footer({ categories }: { categories: CatalogCategory[] }) {
             <h2>About</h2>
             <Link href="/about">About us</Link>
             <Link href="/quality">Our quality</Link>
+            <Link href="/blog">Journal</Link>
             <Link href="/products">All products</Link>
           </div>
           <div>

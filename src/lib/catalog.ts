@@ -1,13 +1,18 @@
 import { cache } from "react";
 import { connection } from "next/server";
 import type { CatalogCategory } from "@/data/categories";
-import { productImageUrl, type CatalogProduct, type CatalogVariant } from "@/data/products";
+import { productImageUrl, starterProductImageUrl, type CatalogProduct, type CatalogVariant } from "@/data/products";
 import type { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "./db";
 
 type Catalog = { categories: CatalogCategory[]; products: CatalogProduct[]; saleProducts: CatalogVariant[] };
 const productOrder = [{ position: "asc" }, { slug: "asc" }] as const;
 const images = { select: { id: true }, orderBy: [{ position: "asc" }, { id: "asc" }] } as const;
+function catalogImages(slug: string, photos: { id: string }[]) {
+  if (photos.length) return photos.map(({ id }) => productImageUrl(id));
+  const starterImage = starterProductImageUrl(slug);
+  return starterImage ? [starterImage] : [];
+}
 export const publishedProduct = {
   managed: true, active: true,
   OR: [{ parentSlug: null }, { parent: { managed: true, active: true, hasVariants: true } }],
@@ -40,11 +45,12 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
   const products = items.map(({ categoryId, category, images: photos, variants, specifications, ...details }) => ({
     slug: details.slug, name: details.name, sku: details.sku, category: categoryId, categoryName: category.name,
     summary: details.summary, description: details.description, features: details.features, featured: details.featured,
+    hotSelling: details.hotSelling,
     metaTitle: details.metaTitle, metaDescription: details.metaDescription, metaKeywords: details.metaKeywords,
     surgicalSet: details.surgicalSet, promotional: details.promotional, hasVariants: details.hasVariants,
     videoLinks: details.videoLinks, documentLinks: details.documentLinks, unitCents: details.unitCents, regularCents: details.regularCents,
     specifications: specifications as CatalogProduct["specifications"],
-    images: photos.map(({ id }) => productImageUrl(id)),
+    images: catalogImages(details.slug, photos),
     variants: variants.map(({ images: variantPhotos, ...variant }) => ({
       ...variant, images: variantPhotos.map(({ id }) => productImageUrl(id)),
     })),

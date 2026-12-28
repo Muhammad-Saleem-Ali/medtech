@@ -18,7 +18,7 @@ export function CatalogPurchase({ slug, name }: { slug: string; name: string }) 
 
   return (
     <div className="catalog-purchase">
-      <span className="catalog-price">{formatMoney(price)}{pricing.demo && <small>Demo price</small>}</span>
+      <span className="catalog-price">{formatMoney(price)}</span>
       <div className="catalog-purchase-controls">
         <QuantityStepper value={quantity} onChange={(next) => { setQuantity(next); setStatus("idle"); }} label={name} disabled={busy} compact />
         <button type="button" className="button button--outline" disabled={busy} aria-busy={adding}

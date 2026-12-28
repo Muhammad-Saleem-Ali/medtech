@@ -39,7 +39,7 @@ export function PurchaseButton({ slug, name, signedIn, accountsAvailable, loginH
   return (
     <div className="purchase-block">
       <div className="purchase-line">
-        <span className="product-price">{formatMoney(price)}{pricing.demo && <small>Demo price</small>}</span>
+        <span className="product-price">{formatMoney(price)}</span>
         <div className="purchase-controls">
           <QuantityStepper value={quantity} onChange={(next) => { setQuantity(next); setStatus(""); }} label={name} disabled={busy} />
           <button type="button" className="button button--primary" disabled={busy} aria-busy={adding} onClick={async () => {

@@ -8,7 +8,7 @@ import { placeOrder } from "@/app/checkout/actions";
 import { ButtonLink } from "@/components/ui/Button";
 import { LinkFeedback } from "@/components/ui/LinkFeedback";
 import { LoadingStatus, Spinner } from "@/components/ui/LoadingStatus";
-import { accountTabHref, calculateTotals, formatMoney, getUnitPrice, orderIdPattern, readAddress, usesShippingForBilling, type SavedAddresses, type ShopPricing } from "@/lib/shop/model";
+import { accountTabHref, calculateTotals, firstOrderDiscountCents, firstOrderPromoCode, formatMoney, getUnitPrice, orderIdPattern, readAddress, usesShippingForBilling, type SavedAddresses, type ShopPricing } from "@/lib/shop/model";
 import { CartRetry } from "./CartRetry";
 import { AddressFields } from "./AddressFields";
 import { useCart } from "./CartProvider";
@@ -28,10 +28,11 @@ function restoreKey(signature: string) {
   return key;
 }
 
-export function CheckoutForm({ user, pricing, addresses }: {
+export function CheckoutForm({ user, pricing, addresses, firstOrderEligible }: {
   user: { id: string; name: string; email: string };
   pricing: ShopPricing;
   addresses: SavedAddresses;
+  firstOrderEligible: boolean;
 }) {
   const router = useRouter();
   const { lines, ready, busy: cartBusy, error: cartError, refreshCart } = useCart();
@@ -39,15 +40,40 @@ export function CheckoutForm({ user, pricing, addresses }: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState("");
+  const [promoCode, setPromoCode] = useState("");
+  const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
+  const [promoError, setPromoError] = useState("");
   const pending = useRef<{ signature: string; key: string } | null>(null);
   const complete = pricing.available && lines.every(({ slug }) => getUnitPrice(pricing.prices, slug) > 0);
   const subtotal = lines.reduce((sum, { slug, quantity }) => sum + getUnitPrice(pricing.prices, slug) * quantity, 0);
-  const totals = calculateTotals(subtotal, pricing.shippingCents, pricing.taxBasisPoints);
+  const discount = appliedPromoCode ? firstOrderDiscountCents(subtotal) : 0;
+  const totals = calculateTotals(subtotal, pricing.shippingCents, pricing.taxBasisPoints, discount);
+
+  function applyPromoCode() {
+    if (promoCode.trim().toUpperCase() !== firstOrderPromoCode) {
+      setAppliedPromoCode(null);
+      setPromoError("Enter a valid promo code.");
+      return;
+    }
+    if (!firstOrderEligible) {
+      setAppliedPromoCode(null);
+      setPromoError("FIRST15 is available only on your first order.");
+      return;
+    }
+    setAppliedPromoCode(firstOrderPromoCode);
+    setPromoCode(firstOrderPromoCode);
+    setPromoError("");
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || cartBusy || !complete) return;
     setError("");
+    if (promoCode.trim() && !appliedPromoCode) {
+      setPromoError("Apply the promo code before placing your order.");
+      event.currentTarget.querySelector<HTMLInputElement>("#checkout-promo-code")?.focus();
+      return;
+    }
     const data = new FormData(event.currentTarget);
     const shipping = readAddress(data, "shipping");
     const billing = sameAddress ? shipping : readAddress(data, "billing");
@@ -64,9 +90,9 @@ export function CheckoutForm({ user, pricing, addresses }: {
     setBusy(true);
     try {
       const items = lines.map(({ slug, quantity }) => ({ slug, quantity }));
-      const signature = JSON.stringify([user.id, [...items].sort((a, b) => a.slug.localeCompare(b.slug)), totals.totalCents]);
+      const signature = JSON.stringify([user.id, [...items].sort((a, b) => a.slug.localeCompare(b.slug)), totals.totalCents, appliedPromoCode]);
       if (pending.current?.signature !== signature) pending.current = { signature, key: restoreKey(signature) };
-      const result = await placeOrder({ key: pending.current.key, lines: items, billing, shipping, expectedTotalCents: totals.totalCents });
+      const result = await placeOrder({ key: pending.current.key, lines: items, billing, shipping, expectedTotalCents: totals.totalCents, promoCode: appliedPromoCode });
 
       if ("signIn" in result) {
         setOpening("Opening sign in…");
@@ -124,19 +150,31 @@ export function CheckoutForm({ user, pricing, addresses }: {
         <div className="checkout-aside">
           <section className="shop-panel shop-summary">
             <h2>Order summary</h2>
-            {pricing.demo && <p className="shop-demo">Demo order. No payment is required.</p>}
             <ul className="checkout-lines">
               {lines.map(({ slug, name, quantity }) => (
                 <li key={slug}><span>{name} <small>× {quantity}</small></span>
                   <strong>{formatMoney(getUnitPrice(pricing.prices, slug) * quantity)}</strong></li>
               ))}
             </ul>
-            <OrderTotals totals={totals} />
+            <div className="checkout-promo">
+              <label htmlFor="checkout-promo-code">Promo code</label>
+              <div className="checkout-promo-entry">
+                <input id="checkout-promo-code" value={promoCode} maxLength={24} autoCapitalize="characters" autoComplete="off" placeholder="Enter code" onChange={(event) => {
+                  setPromoCode(event.target.value);
+                  setAppliedPromoCode(null);
+                  setPromoError("");
+                }} />
+                <button type="button" onClick={applyPromoCode}>Apply</button>
+              </div>
+              {promoError && <p className="field-error" role="alert">{promoError}</p>}
+              {appliedPromoCode && <p className="checkout-promo-success" role="status">FIRST15 applied — 15% off your first order.</p>}
+            </div>
+            <OrderTotals totals={totals} promoCode={appliedPromoCode} />
           </section>
           <section className="shop-panel checkout-payment">
-            <div className="payment-heading"><Landmark size={23} aria-hidden="true" /><h2>{pricing.demo ? "Demo checkout" : "Direct bank transfer"}</h2></div>
+            <div className="payment-heading"><Landmark size={23} aria-hidden="true" /><h2>{pricing.demo ? "Order confirmation" : "Direct bank transfer"}</h2></div>
             <p className="shop-note">{pricing.demo
-              ? "Place your demo order to see the order confirmation. Any sample bank details are for testing only; do not send a payment."
+              ? "This checkout is for testing only. No payment should be sent. Place the order to see its confirmation."
               : "Bank details and your payment reference appear after you place the order. The order will await payment."}</p>
             {error && <p className="field-error checkout-error" role="alert">{error}</p>}
             <button type="submit" disabled={busy || cartBusy} aria-busy={busy} className="button button--primary">

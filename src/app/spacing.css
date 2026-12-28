@@ -1,0 +1,91 @@
+/* One vertical rhythm for storefront sections and actions. */
+:root {
+  --section-space: 40px;
+  --heading-gap: 20px;
+  --action-space: 16px;
+}
+
+.section { padding-block: var(--section-space); }
+.section + .section { padding-top: 24px; }
+.page-intro { padding-block: var(--section-space); }
+.page-intro h1 { margin-top: var(--action-space); }
+.section-heading,
+.blog-section-head,
+.hot-selling-heading,
+.landing-products-heading { margin-bottom: var(--heading-gap); }
+
+.catalog-section.section,
+.shop-section.section,
+.contact-layout.section { padding-block: var(--section-space) 48px; }
+.contact-cta-inner { margin-block: var(--section-space); }
+.section + .contact-cta .contact-cta-inner { margin-top: 24px; }
+.auth-page,
+.admin-page { padding-block: var(--section-space); }
+.order-page { padding-block: 28px 48px; }
+
+/* Homepage sections have the same separation as the rest of the site. */
+.home-landing .landing-categories { padding-block: var(--section-space) 0; }
+.home-landing .hot-selling-section { padding-block: var(--section-space) 0; }
+.home-landing .landing-discount { margin: var(--section-space) auto 0; }
+.home-landing .landing-products { padding-block: var(--section-space) 0; }
+.home-landing .landing-promotion { margin-top: var(--section-space); }
+.home-landing .home-blog.section { padding-block: var(--section-space); }
+.home-landing .home-help { margin: 0 auto var(--section-space); padding: 32px; }
+.landing-category-carousel { margin-top: var(--heading-gap); }
+.landing-hero-actions { margin-top: var(--action-space); }
+
+/* Keep calls to action close to the copy they follow. */
+.feature-copy .button,
+.quality-feature .button,
+.blog-article-aside .button,
+.landing-promotion-button { margin-top: var(--action-space); }
+.home-contact-card { min-height: 0; }
+.home-contact-eyebrow { margin-top: 20px; }
+.home-contact-card p { margin-top: 10px; }
+.home-contact-card .button { margin-top: var(--action-space); }
+
+.landing-offer-copy { row-gap: 12px; }
+.landing-offer-card h2,
+.landing-offer-card p,
+.landing-offer-prices,
+.landing-offer-code { margin-top: 0; }
+.landing-offer-action { margin-top: auto; }
+.landing-product-price + .landing-product-action { margin-top: var(--action-space); }
+
+/* Content pages use the same compact spacing below their introductions. */
+.product-page { padding-block: 28px 48px; }
+.product-page .details-layout { margin-top: 24px; }
+.product-page .detail-feature-section { margin-top: 20px; padding-top: 20px; }
+.product-page .detail-actions { margin-top: 20px; padding-top: 20px; }
+.product-page .product-information { margin-top: var(--section-space); padding-block: 30px; }
+.product-page .related-products.section { padding-block: var(--section-space) 0; }
+.blog-article { padding-block: 32px 48px; }
+.blog-article-header { margin: 32px auto 30px; }
+.blog-article-layout { margin-top: 32px; }
+.blog-back { margin-top: 24px; }
+
+@media (max-width: 650px) {
+  :root { --section-space: 28px; --heading-gap: 18px; --action-space: 14px; }
+  .section + .section { padding-top: 18px; }
+  .section + .contact-cta .contact-cta-inner { margin-top: 18px; }
+  .page-intro { padding-block: 28px 32px; }
+  .catalog-section.section,
+  .shop-section.section,
+  .contact-layout.section { padding-block: var(--section-space) 36px; }
+  .home-landing .home-help { padding: 20px; }
+  .product-page { padding-block: 21px 36px; }
+  .product-page .product-information { padding-block: 24px; }
+  .blog-article { padding-block: 24px 36px; }
+  .blog-article-header { margin: 24px auto; }
+  .blog-article-layout { margin-top: 24px; }
+}
+
+@media (max-width: 430px) {
+  .site-header:not(.site-header--home) .header-inner { width: calc(100% - 24px); gap: 8px; }
+  .site-header:not(.site-header--home) .header-actions { gap: 0; }
+  .site-header:not(.site-header--home) .header-actions .icon-button { width: 36px; height: 40px; }
+  .site-header:not(.site-header--home) .brand-mark { width: 31px; height: 31px; }
+  .site-header:not(.site-header--home) .brand-mark svg { width: 27px; height: 27px; }
+  .site-header:not(.site-header--home) .brand-name strong { font-size: 21px; }
+  .site-header:not(.site-header--home) .brand-name span { font-size: 6px; letter-spacing: .18em; }
+}

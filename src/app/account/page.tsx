@@ -80,7 +80,7 @@ async function AccountOrders({ userId }: { userId: string }) {
         <li key={order.id}>
           <div>
             <strong><time dateTime={order.createdAt.toISOString()}>{orderDate.format(order.createdAt)}</time></strong>
-            <p className="shop-note">{order.demo ? "Demo order" : "Awaiting bank transfer"}</p>
+            <p className="shop-note">{order.demo ? "No payment required" : "Awaiting bank transfer"}</p>
           </div>
           <strong>{formatMoney(order.totalCents)}</strong>
           <Link className="text-link" href={`/orders/${order.id}`} aria-label={`View order ${orderReference(order.id)}`}>

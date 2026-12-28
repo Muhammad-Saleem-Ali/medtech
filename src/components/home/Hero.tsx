@@ -8,25 +8,28 @@ import { homeCategoryHref } from "@/data/homeCategories";
 
 const slides = [
   {
-    category: "Wipes",
+    category: "Everyday hygiene",
+    title: "Thoughtful care starts with the essentials.",
+    description: "Discover practical supplies that support the small moments and the big ones in veterinary care.",
     src: "/images/banners/wipes.png",
-    description: "Professional veterinary wipes for quick, gentle cleaning throughout the day.",
-    alt: "Veterinarian cleaning a golden retriever beside veterinary wipes",
     href: homeCategoryHref("wipes"),
+    action: "Explore wipes",
   },
   {
-    category: "Gloves",
+    category: "Hands-on protection",
+    title: "Ready for every moment of care.",
+    description: "Find everyday exam supplies designed to help your team work with confidence.",
     src: "/images/banners/gloves.png",
-    description: "Dependable exam gloves for hands-on care, examinations, and daily clinical work.",
-    alt: "Veterinary professional putting on blue examination gloves near a dog",
     href: homeCategoryHref("gloves"),
+    action: "Explore gloves",
   },
   {
-    category: "Gowns",
+    category: "Clinical wear",
+    title: "Comfort for the work that matters.",
+    description: "Browse protective wear and clinic essentials for a cleaner daily routine.",
     src: "/images/banners/gowns.png",
-    description: "Comfortable protective gowns for a cleaner, more confident clinical routine.",
-    alt: "Veterinarian caring for a golden retriever with blue protective gowns",
     href: homeCategoryHref("surgical-gowns"),
+    action: "Explore gowns",
   },
 ] as const;
 
@@ -38,41 +41,37 @@ export function Hero() {
     if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") setActive((current) => (current + 1) % slides.length);
-    }, 6500);
+    }, 6000);
     return () => window.clearInterval(timer);
-  }, [active, paused]);
+  }, [paused]);
 
   return (
-    <section className="home-hero" aria-label="Featured veterinary collections" aria-roledescription="carousel"
+    <section className="landing-hero" aria-label="Featured veterinary collections" aria-roledescription="carousel"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
-      <div className="hero-slider">
-        <div className="hero-slides" style={{ transform: `translateX(-${active * 100}%)` }}>
-          {slides.map((slide, index) => (
-            <div className="hero-slide" key={slide.category} aria-hidden={index !== active}>
-              <div className="hero-media">
-                <Image src={slide.src} alt={slide.alt} fill preload={index === 0} sizes="100vw" />
-              </div>
-              <div className="hero-panel">
-                <p className="hero-panel-kicker">{slide.category.toUpperCase()}</p>
-                <h1>Everyday essentials <br />for exceptional <br /><span>veterinary care.</span></h1>
-                <p className="hero-panel-description">{slide.description}</p>
-                <Link href={slide.href} className="button button--primary hero-panel-cta" tabIndex={index === active ? 0 : -1}>
-                  Shop {slide.category} <ArrowRight size={20} aria-hidden="true" />
-                </Link>
+      <div className="landing-hero-track" style={{ transform: `translateX(-${active * 100}%)` }}>
+        {slides.map((slide, index) => (
+          <div className="landing-hero-slide" key={slide.category} aria-hidden={index !== active}>
+            <Image className="landing-hero-image" src={slide.src} alt="" fill priority={index === 0} sizes="(max-width: 1500px) 100vw, 1440px" />
+            <div className="landing-hero-shade" />
+            <div className="landing-hero-copy">
+              <span className="landing-hero-eyebrow">{slide.category}</span>
+              <h1>{slide.title}</h1>
+              <p>{slide.description}</p>
+              <div className="landing-hero-actions">
+                <Link href={slide.href} className="landing-hero-button" tabIndex={index === active ? 0 : -1}>{slide.action}<ArrowRight size={17} aria-hidden="true" /></Link>
+                <Link href="/products" className="landing-hero-secondary" tabIndex={index === active ? 0 : -1}>All products <ArrowRight size={16} aria-hidden="true" /></Link>
               </div>
             </div>
-          ))}
-        </div>
-        <div className="hero-controls" role="group" aria-label="Choose a banner">
-          <div className="hero-dots">
-            {slides.map((slide, index) => (
-              <button key={slide.category} type="button" aria-label={`Show ${slide.category} banner`}
-                aria-current={index === active ? "true" : undefined} onClick={() => setActive(index)} />
-            ))}
           </div>
-        </div>
+        ))}
+      </div>
+      <div className="landing-hero-controls" role="group" aria-label="Choose a featured collection">
+        {slides.map((slide, index) => (
+          <button type="button" key={slide.category} aria-label={`Show ${slide.category} slide`}
+            aria-current={index === active ? "true" : undefined} onClick={() => setActive(index)} />
+        ))}
       </div>
     </section>
   );

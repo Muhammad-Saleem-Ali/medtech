@@ -13,7 +13,6 @@ export function PageIntro({ name, title, description }: { name: string; title: s
         <div className="page-intro-art" aria-hidden="true">
           <span className="page-intro-art-orbit" />
           <PawPrint size={78} strokeWidth={1.6} />
-          <span className="page-intro-art-spark" />
         </div>
       </div>
     </div>

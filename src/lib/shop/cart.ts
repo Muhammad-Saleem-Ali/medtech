@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
-import { productImageUrl } from "@/data/products";
+import { productImageUrl, starterProductImageUrl } from "@/data/products";
 import { purchasableProduct } from "@/lib/catalog";
 import { getDatabase } from "@/lib/db";
 import {
@@ -44,7 +44,8 @@ function presentCart(items: Prisma.CartItemGetPayload<{ select: typeof cartSelec
     const { parent } = product;
     const visible = product.managed && product.active && (!parent || (parent.managed && parent.active && parent.hasVariants));
     const photo = visible ? product.images[0] ?? parent?.images[0] : undefined;
-    return { slug, quantity, name: product.name, productSlug: parent?.slug, image: photo ? productImageUrl(photo.id) : undefined };
+    const image = visible ? (photo ? productImageUrl(photo.id) : starterProductImageUrl(parent?.slug ?? slug)) : undefined;
+    return { slug, quantity, name: product.name, productSlug: parent?.slug, image: image ?? undefined };
   });
 }
 

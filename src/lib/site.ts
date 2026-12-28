@@ -10,6 +10,7 @@ export const links = [
   { label: "Home", href: "/" },
   { label: "About Us", href: "/about" },
   { label: "Products", href: "/products" },
+  { label: "Blog", href: "/blog" },
   { label: "Quality", href: "/quality" },
   { label: "Contact Us", href: "/contact" },
 ];

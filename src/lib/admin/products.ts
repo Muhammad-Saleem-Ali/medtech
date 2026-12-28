@@ -179,6 +179,7 @@ async function parseProduct(data: FormData, editSlug: string | null) {
       surgicalSet: data.get("surgicalSet") === "on",
       promotional: data.get("promotional") === "on",
       featured: data.get("featured") === "on",
+      hotSelling: data.get("hotSelling") === "on",
       active: data.get("published") === "on",
       videoLinks: links(read(data, "videoLinks", 4500, "the video links")),
       documentLinks: links(read(data, "documentLinks", 4500, "the document links")),
@@ -191,6 +192,11 @@ export async function writeProduct(data: FormData, editSlug: string | null) {
     const { slug, fields, photos, removePhotos, cover, revision, variants } = await parseProduct(data, editSlug);
     const db = getDatabase();
     await db.$transaction(async (tx) => {
+      if (fields.hotSelling) {
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(20261228, 2) IS NULL AS locked`;
+        const selected = await tx.product.count({ where: { hotSelling: true, parentSlug: null, slug: { not: slug } } });
+        if (selected >= 3) throw new ProductInputError("Only three products can be marked Hot selling. Unselect another product first.");
+      }
       const category = await tx.category.findUnique({ where: { id: fields.categoryId } });
       if (!category) throw new ProductInputError("Choose a valid category.");
 

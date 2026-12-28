@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { getAdminProduct } from "@/lib/admin/products";
+import { starterProductImageUrl } from "@/data/products";
 import { Spinner } from "@/components/ui/LoadingStatus";
+import { CatalogImage } from "@/components/ui/CatalogImage";
 import { saveProduct } from "../actions";
 
 type Product = Awaited<ReturnType<typeof getAdminProduct>>;
@@ -219,6 +220,7 @@ export function ProductEditor({ categories, product }: {
             <label><input type="checkbox" name="surgicalSet" defaultChecked={product?.surgicalSet} /> Product set</label>
             <label><input type="checkbox" name="promotional" defaultChecked={product?.promotional} /> Promotion</label>
             <label><input type="checkbox" name="featured" defaultChecked={product?.featured} /> Feature on homepage</label>
+            <label><input type="checkbox" name="hotSelling" defaultChecked={product?.hotSelling} /> Hot selling on homepage (maximum three)</label>
           </div>
         </section>
 
@@ -260,13 +262,17 @@ export function ProductEditor({ categories, product }: {
           {!!product?.images.length && <div className="admin-photo-list">
             {product.images.map(({ id, fileName }, index) => (
               <div key={id}>
-                <Image src={`/admintech/images/${id}`} alt="" width={64} height={56} unoptimized />
+                <div className="admin-photo-thumb"><CatalogImage src={`/admintech/images/${id}`} alt="" width={64} height={56} compact /></div>
                 <span>{fileName}</span>
                 <label><input type="radio" name="cover" value={id} defaultChecked={index === 0} /> Cover photo</label>
                 <label><input type="checkbox" name="removePhoto" value={id} /> Remove</label>
               </div>
             ))}
             <label><input type="radio" name="cover" value="new" /> Use the first new photo as cover</label>
+          </div>}
+          {product && !product.images.length && <div className="admin-category-preview">
+            <span className="admin-category-preview-image"><CatalogImage src={starterProductImageUrl(product.slug)} alt={product.name} width={180} height={130} /></span>
+            <span>{starterProductImageUrl(product.slug) ? "Built-in product image. Upload a photo to replace it on the storefront." : "Upload a photo to replace the placeholder on the storefront."}</span>
           </div>}
           <div className="admin-grid">
             <div className="field admin-full">
@@ -367,10 +373,10 @@ export function ProductEditor({ categories, product }: {
                   <input id={`position-${variant.key}`} name={`position-${variant.key}`} type="number" min={0} max={9999} defaultValue={variant.position} required /></div>
                 <div className="field admin-full"><label htmlFor={`photo-${variant.key}`}>Variant photo</label>
                   <input id={`photo-${variant.key}`} name={`photo-${variant.key}`} type="file" accept="image/jpeg,image/png,image/webp" />
-                  {variant.imageId && <div className="admin-photo-list">
-                    <Image src={`/admintech/images/${variant.imageId}`} alt="" width={64} height={56} unoptimized />
-                    <label className="admin-inline"><input type="checkbox" name={`remove-photo-${variant.key}`} /> Remove {variant.imageName}</label>
-                  </div>}</div>
+                  <div className="admin-photo-list">
+                    <div className="admin-photo-thumb"><CatalogImage src={variant.imageId ? `/admintech/images/${variant.imageId}` : null} alt="" width={64} height={56} compact /></div>
+                    {variant.imageId && <label className="admin-inline"><input type="checkbox" name={`remove-photo-${variant.key}`} /> Remove {variant.imageName}</label>}
+                  </div></div>
               </div>
               <button className="text-link" type="button" onClick={() => setVariants(variants.filter(({ key }) => key !== variant.key))}>
                 <Trash2 size={16} aria-hidden="true" /> Remove variant
