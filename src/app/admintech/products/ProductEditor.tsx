@@ -115,7 +115,7 @@ export function ProductEditor({ categories, product }: {
       body.append("file", file);
       body.append("folder", "medtech/products");
 
-      const response = await fetch("/api/upload", { method: "POST", body });
+      const response = await fetch("/admintech/products/upload", { method: "POST", body });
       const data = await response.json();
       if (!response.ok) {
         setCloudinaryError(data.error ?? "Cloudinary upload failed.");
@@ -166,7 +166,7 @@ export function ProductEditor({ categories, product }: {
       const body = new FormData();
       body.append("file", file);
       body.append("folder", "medtech/products/variants");
-      const response = await fetch("/api/upload", { method: "POST", body });
+      const response = await fetch("/admintech/products/upload", { method: "POST", body });
       const result = await response.json();
       if (!response.ok || typeof result.url !== "string") throw new Error(result.error ?? "Cloudinary upload failed.");
       setVariants((current) => current.map((variant) => variant.key === key ? { ...variant, imageUrl: result.url, imageName: file.name, removePhoto: false } : variant));

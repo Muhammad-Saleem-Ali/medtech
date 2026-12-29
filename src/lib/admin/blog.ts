@@ -1,6 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/lib/db";
 import { productSlugPattern } from "@/lib/shop/model";
+import { cloudinaryImageUrl } from "./cloudinary-url";
 
 class BlogInputError extends Error {}
 
@@ -38,15 +39,9 @@ function optionalText(data: FormData, key: string, max: number, label: string) {
 }
 
 function cloudinaryCoverUrl(value: string) {
-  let url: URL;
-  try { url = new URL(value); }
-  catch { throw new BlogInputError("Upload the cover image to Cloudinary before saving."); }
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-  if (!cloudName || value.length > 2048 || url.protocol !== "https:" || url.hostname !== "res.cloudinary.com"
-    || !url.pathname.startsWith(`/${cloudName}/image/upload/`) || url.search || url.hash) {
-    throw new BlogInputError("Upload the cover image to Cloudinary before saving.");
-  }
-  return url.toString();
+  const url = cloudinaryImageUrl(value);
+  if (!url) throw new BlogInputError("Upload the cover image to Cloudinary before saving.");
+  return url;
 }
 
 export async function writeBlogPost(data: FormData, editSlug: string | null) {

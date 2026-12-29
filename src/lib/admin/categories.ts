@@ -2,8 +2,8 @@ import { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/lib/db";
 import { productSlugPattern } from "@/lib/shop/model";
 import { parseSeoKeywords } from "./seo";
+import { cloudinaryImageUrl } from "./cloudinary-url";
 
-const maxCategoryImageBytes = 3_000_000;
 class CategoryInputError extends Error {}
 
 export async function getAdminCategories() {
@@ -44,19 +44,6 @@ function optionalText(data: FormData, key: string, max: number, label: string) {
   return text || null;
 }
 
-async function readImage(data: FormData) {
-  const file = data.get("image");
-  if (!(file instanceof File) || file.size === 0) return undefined;
-  if (file.size > maxCategoryImageBytes) throw new CategoryInputError("Keep the category image under 3 MB.");
-  const content = Buffer.from(await file.arrayBuffer());
-  let mimeType: string;
-  if (content.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) mimeType = "image/jpeg";
-  else if (content.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) mimeType = "image/png";
-  else if (content.subarray(0, 4).toString() === "RIFF" && content.subarray(8, 12).toString() === "WEBP") mimeType = "image/webp";
-  else throw new CategoryInputError("Choose a JPEG, PNG, or WebP category image.");
-  return { imageFileName: file.name.slice(0, 200), imageMimeType: mimeType, imageContent: content, imagePath: null };
-}
-
 export async function writeCategory(data: FormData, editId: string | null) {
   try {
     const id = editId ?? textField(data, "slug", 100, "a URL slug").toLowerCase();
@@ -70,10 +57,21 @@ export async function writeCategory(data: FormData, editId: string | null) {
     const keywordsText = optionalText(data, "metaKeywords", 1200, "the SEO keywords") ?? "";
     const metaKeywords = parseSeoKeywords(keywordsText);
     if (!metaKeywords) throw new CategoryInputError("Use up to 20 SEO keywords, each under 60 characters.");
-    const image = await readImage(data);
+    const directImage = data.get("image");
+    if (directImage instanceof File && directImage.size) {
+      throw new CategoryInputError("Reload the editor and upload the category image to Cloudinary before saving.");
+    }
+    const imageUrl = optionalText(data, "imageUrl", 2048, "the category image URL");
+    const imageName = optionalText(data, "imageFileName", 200, "the category image file name");
     const removeImage = data.get("removeImage") === "on";
-    if (image && removeImage) throw new CategoryInputError("Choose a new image or remove the current one.");
-    if (!editId && !image) throw new CategoryInputError("Upload a category image.");
+    if (imageUrl && removeImage) throw new CategoryInputError("Choose a new image or remove the current one.");
+    if (!editId && !imageUrl) throw new CategoryInputError("Upload a category image to Cloudinary before saving.");
+    const uploadedUrl = imageUrl ? cloudinaryImageUrl(imageUrl) : null;
+    if (imageUrl && !uploadedUrl) throw new CategoryInputError("Upload the category image to Cloudinary before saving.");
+    const image = uploadedUrl ? {
+      imagePath: uploadedUrl, imageFileName: imageName ?? "Cloudinary category image",
+      imageMimeType: null, imageContent: null,
+    } : undefined;
     const fields = {
       name, description, position: Number(positionText), active: data.get("published") === "on",
       metaTitle, metaDescription, metaKeywords,

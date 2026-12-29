@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Spinner } from "@/components/ui/LoadingStatus";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { saveCategory } from "../actions";
@@ -33,16 +33,60 @@ export function CategoryEditor({ category }: { category: Category | null }) {
   const [slug, setSlug] = useState<string>();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadedImage, setUploadedImage] = useState<{ url: string; fileName: string } | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  async function uploadCategoryImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploadError("");
+    setUploadedImage(null);
+    setRemoveImage(false);
+    if (file.size > 3_000_000) {
+      setUploadError("Keep the category image under 3 MB.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const data = new FormData();
+      data.set("file", file);
+      const response = await fetch("/admintech/categories/upload", { method: "POST", body: data });
+      const result: { url?: string; error?: string } = await response.json();
+      if (!response.ok || !result.url) throw new Error(result.error ?? "Cloudinary upload failed. Try again.");
+      setUploadedImage({ url: result.url, fileName: file.name.slice(0, 200) });
+      setError("");
+    } catch (cause) {
+      setUploadError(cause instanceof Error ? cause.message : "Cloudinary upload failed. Try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function clearUpload() {
+    setUploadedImage(null);
+    setUploadError("");
+    if (imageInputRef.current) imageInputRef.current.value = "";
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    const data = new FormData(event.currentTarget);
-    const image = data.get("image");
-    if (image instanceof File && image.size > 3_000_000) {
-      setError("Keep the category image under 3 MB.");
+    if (uploading) {
+      setError("Wait for the category image upload to finish before saving.");
       return;
     }
+    if (uploadError) {
+      setError("Upload the category image successfully or clear the selection before saving.");
+      return;
+    }
+    if (!category && !uploadedImage) {
+      setError("Upload a category image to Cloudinary before saving.");
+      return;
+    }
+    const data = new FormData(event.currentTarget);
     setError("");
     setSaving(true);
     try {
@@ -70,6 +114,8 @@ export function CategoryEditor({ category }: { category: Category | null }) {
     </header>
     <form className="admin-editor" onSubmit={submit}>
       <input type="hidden" name="revision" value={category?.revision ?? ""} />
+      <input type="hidden" name="imageUrl" value={uploadedImage?.url ?? ""} />
+      <input type="hidden" name="imageFileName" value={uploadedImage?.fileName ?? ""} />
       <section className="shop-panel">
         <h2>Category information</h2>
         <div className="admin-grid">
@@ -102,19 +148,29 @@ export function CategoryEditor({ category }: { category: Category | null }) {
       </section>
       <section className="shop-panel">
         <h2>Category image</h2>
-        <p className="shop-note">The image appears on the homepage category card. JPEG, PNG or WebP, up to 3 MB.</p>
-        {category && <div className="admin-category-preview">
-          <span className="admin-category-preview-image"><CatalogImage src={category.image} alt={category.name} width={180} height={130} /></span>
-          <span>{category.image ? category.imageFileName ?? "Current image" : "No image uploaded"}</span>
+        <p className="shop-note">Upload a JPEG, PNG, or WebP image to Cloudinary first (up to 3 MB). Its URL will be saved with the category.</p>
+        {(uploadedImage || category) && <div className="admin-category-preview">
+          <span className="admin-category-preview-image"><CatalogImage src={uploadedImage?.url ?? (removeImage ? null : category?.image)} alt={category?.name ?? name} width={180} height={130} /></span>
+          <span>{uploadedImage?.fileName ?? (removeImage ? "Image will be removed" : category?.image ? category.imageFileName ?? "Current image" : "No image uploaded")}</span>
         </div>}
         <div className="field"><label htmlFor="category-image">{category ? "Replace image" : "Upload image"}</label>
-          <input id="category-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required={!category} /></div>
-        {category?.image && <label className="admin-inline"><input type="checkbox" name="removeImage" /> Remove current image</label>}
+          <input id="category-image" ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || saving} onChange={uploadCategoryImage} />
+          {uploading && <p className="shop-note" role="status">Uploading to Cloudinary…</p>}
+          {uploadError && <p className="field-error" role="alert">{uploadError}</p>}
+          {uploadedImage && <p className="shop-note">Uploaded to Cloudinary. The URL below will be saved with the category.</p>}
+          {(uploadedImage || uploadError) && <button type="button" className="text-link" onClick={clearUpload}>Clear upload</button>}
+        </div>
+        {uploadedImage && <div className="field"><label htmlFor="category-image-url">Cloudinary image URL</label>
+          <input id="category-image-url" type="url" value={uploadedImage.url} readOnly onFocus={(event) => event.currentTarget.select()} /></div>}
+        {category?.image && <label className="admin-inline"><input type="checkbox" name="removeImage" checked={removeImage} onChange={(event) => {
+          setRemoveImage(event.target.checked);
+          if (event.target.checked) clearUpload();
+        }} /> Remove current image</label>}
       </section>
       <div className="shop-panel admin-save">
         {error && <p className="field-error" role="alert">{error}</p>}
-        <button className="button button--primary" type="submit" disabled={saving}>
-          {saving ? <><Spinner /> Saving…</> : <><Save size={17} aria-hidden="true" /> Save category</>}
+        <button className="button button--primary" type="submit" disabled={saving || uploading}>
+          {uploading ? <><Spinner /> Uploading image…</> : saving ? <><Spinner /> Saving…</> : <><Save size={17} aria-hidden="true" /> Save category</>}
         </button>
       </div>
     </form>
