@@ -29,3 +29,11 @@ test("admin rejects an unpriced variation before writing to the database", async
   const result = await writeProduct(form, null);
   assert.match(result.error ?? "", /Enter the selling price for Test option/);
 });
+
+test("admin validates a changed product slug before updating the database", async () => {
+  const form = productForm("simple");
+  form.set("slug", "invalid slug");
+  form.set("price", "33.00");
+  const result = await writeProduct(form, "existing-product");
+  assert.match(result.error ?? "", /single hyphens in the slug/);
+});

@@ -38,9 +38,5 @@ export function starterProductImageUrl(slug: string) {
 }
 
 export function relatedProducts(product: CatalogProduct, products: CatalogProduct[]) {
-  const others = products.filter((item) => item.slug !== product.slug);
-  return [
-    ...others.filter((item) => item.category === product.category),
-    ...others.filter((item) => item.category !== product.category),
-  ].slice(0, 4);
+  return products.filter((item) => item.slug !== product.slug && item.category === product.category).slice(0, 4);
 }

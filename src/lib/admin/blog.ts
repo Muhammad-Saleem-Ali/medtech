@@ -2,15 +2,25 @@ import { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/lib/db";
 import { productSlugPattern } from "@/lib/shop/model";
 import { cloudinaryImageUrl } from "./cloudinary-url";
+import { adminListPageSize } from "@/lib/pagination";
 
 class BlogInputError extends Error {}
 
-export async function getAdminBlogPosts() {
-  return getDatabase().blogPost.findMany({
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+export async function getAdminBlogPosts(search = "", page = 1) {
+  const where = search ? { OR: [
+      { title: { contains: search, mode: "insensitive" as const } },
+      { slug: { contains: search, mode: "insensitive" as const } },
+    ] } : {};
+  const db = getDatabase();
+  const [posts, total] = await Promise.all([db.blogPost.findMany({
+    where,
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { slug: "desc" }],
+    skip: (page - 1) * adminListPageSize,
+    take: adminListPageSize,
     select: { slug: true, title: true, topic: true, author: true, published: true, publishedAt: true,
       coverImagePath: true, coverImageMimeType: true, updatedAt: true },
-  });
+  }), db.blogPost.count({ where })]);
+  return { posts, total };
 }
 
 export async function getAdminBlogPost(slug: string) {

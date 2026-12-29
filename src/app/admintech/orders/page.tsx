@@ -30,7 +30,7 @@ export default async function AdminOrdersPage({ searchParams }: {
       <div><Link href="/admintech" className="text-link"><ArrowLeft size={16} aria-hidden="true" /> Administration</Link>
         <h1>Orders</h1><p className="shop-note">Review orders and update their status.</p></div>
     </header>
-    <form className="shop-panel admin-order-search" action="/admintech/orders" method="get">
+    <form className="shop-panel admin-list-search" action="/admintech/orders" method="get">
       <label htmlFor="admin-order-query">Search by customer name, email, or order ID</label>
       <div>
         <input id="admin-order-query" name="q" type="search" defaultValue={search} maxLength={120} placeholder="Name, email, UUID, or VT- reference" />
@@ -38,7 +38,7 @@ export default async function AdminOrdersPage({ searchParams }: {
         {search && <Link className="text-link" href="/admintech/orders">Clear</Link>}
       </div>
     </form>
-    <p className="shop-note admin-order-count">{total} {search ? "matching" : "total"} {total === 1 ? "order" : "orders"}</p>
+    <p className="shop-note admin-list-count">{total} {search ? "matching" : "total"} {total === 1 ? "order" : "orders"}</p>
     {orders.length ? <div className="shop-panel admin-table admin-orders-table"><table>
       <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th>Update status</th></tr></thead>
       <tbody>{orders.map((order) => <tr key={order.id}>

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { ProductCatalog } from "@/components/products/ProductCatalog";
-import { ProductGrid } from "@/components/products/ProductGrid";
+import { LoadingStatus } from "@/components/ui/LoadingStatus";
 import { getCatalog } from "@/lib/catalog";
 import { visibleCatalogCategories } from "@/data/homeCategories";
 import { site } from "@/lib/site";
@@ -38,7 +38,7 @@ export default async function ProductsPage() {
     <>
       <PageIntro name="Products" title="Product catalog" description="Find practical supplies for daily veterinary care, treatment, and clinic operations." />
       <section className="section catalog-section shell" aria-label="Product catalog">
-        <Suspense fallback={<ProductGrid products={products} />}>
+        <Suspense fallback={<LoadingStatus>Loading products…</LoadingStatus>}>
           <ProductCatalog products={products} categories={filterCategories} />
         </Suspense>
       </section>

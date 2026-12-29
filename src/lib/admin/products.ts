@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
+import { starterProductImageUrl } from "@/data/products";
 import { getDatabase } from "@/lib/db";
 import { productSlugPattern } from "@/lib/shop/model";
 import { parseSeoKeywords } from "./seo";
@@ -122,9 +123,9 @@ function cloudinaryVariantPhoto(url: string) {
   return imageDataFromUrl(parsed.toString());
 }
 
-async function parseProduct(data: FormData, editSlug: string | null) {
+async function parseProduct(data: FormData) {
   const name = read(data, "name", 160, "the product name", true);
-  const slug = editSlug ?? read(data, "slug", 120, "the slug", true).toLowerCase();
+  const slug = read(data, "slug", 120, "the slug", true).toLowerCase();
   if (!productSlugPattern.test(slug)) throw new ProductInputError("Use only letters, numbers, and single hyphens in the slug.");
   const categoryId = read(data, "category", 100, "the category", true);
   const sku = read(data, "sku", 80, "the SKU", true).toUpperCase();
@@ -205,25 +206,29 @@ async function parseProduct(data: FormData, editSlug: string | null) {
 
 export async function writeProduct(data: FormData, editSlug: string | null) {
   try {
-    const { slug, fields, photos, removePhotos, cover, revision, variants } = await parseProduct(data, editSlug);
+    const { slug, fields, photos, removePhotos, cover, revision, variants } = await parseProduct(data);
     const db = getDatabase();
     await db.$transaction(async (tx) => {
       if (fields.hotSelling) {
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(20261228, 2) IS NULL AS locked`;
-        const selected = await tx.product.count({ where: { hotSelling: true, parentSlug: null, slug: { not: slug } } });
+        const selected = await tx.product.count({ where: { hotSelling: true, parentSlug: null, slug: { not: editSlug ?? slug } } });
         if (selected >= 3) throw new ProductInputError("Only three products can be marked Hot selling. Unselect another product first.");
       }
       const category = await tx.category.findUnique({ where: { id: fields.categoryId } });
       if (!category) throw new ProductInputError("Choose a valid category.");
 
       if (editSlug) {
-        const prior = await tx.product.findFirst({ where: { slug, managed: true, parentSlug: null }, select: { updatedAt: true } });
+        const prior = await tx.product.findFirst({ where: { slug: editSlug, managed: true, parentSlug: null }, select: { updatedAt: true } });
         if (!prior || (prior.updatedAt?.toISOString() ?? "") !== revision) {
           throw new ProductInputError("This product changed. Reload the editor before saving again.");
         }
+        const starterImage = slug !== editSlug && !photos.length ? starterProductImageUrl(editSlug) : null;
+        if (starterImage && !await tx.productImage.findFirst({ where: { productSlug: editSlug }, select: { id: true } })) {
+          await tx.productImage.create({ data: { productSlug: editSlug, fileName: `${editSlug}.webp`, url: starterImage, position: 0 } });
+        }
         const nextRevision = new Date(Math.max(Date.now(), (prior.updatedAt?.getTime() ?? 0) + 1));
         const locked = await tx.product.updateMany({
-          where: { slug, managed: true, parentSlug: null, updatedAt: prior.updatedAt }, data: { updatedAt: nextRevision },
+          where: { slug: editSlug, managed: true, parentSlug: null, updatedAt: prior.updatedAt }, data: { slug, updatedAt: nextRevision },
         });
         if (!locked.count) throw new ProductInputError("This product changed. Reload the editor before saving again.");
         await tx.product.updateMany({ where: { parentSlug: slug }, data: { sku: null, active: false } });

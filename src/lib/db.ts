@@ -18,7 +18,7 @@ export function getDatabase(connectionString = process.env.DATABASE_URL) {
   if (existing && typeof existing.blogPost?.findMany === "function") return existing;
 
   const client = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: postgresConnectionString(connectionString), max: 5, connectionTimeoutMillis: 10_000 }),
+    adapter: new PrismaPg({ connectionString: postgresConnectionString(connectionString), max: 5, connectionTimeoutMillis: 20_000 }),
   });
   globalDatabase.vetoraPrisma = client;
   if (existing) void existing.$disconnect().catch(() => {});

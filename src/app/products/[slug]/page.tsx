@@ -45,7 +45,7 @@ export default async function ProductPage({ params }: Props) {
       <ProductDetails product={product} imageFingerprints={imageFingerprints} signedIn={!!session} accountsAvailable={getAuthSettings().available} />
       {related.length > 0 && <section className="section related-products">
         <SectionHeading title="Related products" />
-        <ProductGrid products={related} />
+        <ProductGrid products={related} showCategoryAndSummary={false} />
       </section>}
     </div>
   );

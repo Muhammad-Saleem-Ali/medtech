@@ -7,7 +7,7 @@ import { writeProduct } from "@/lib/admin/products";
 import { writeCategory } from "@/lib/admin/categories";
 import { writeBlogPost } from "@/lib/admin/blog";
 import { getDatabase } from "@/lib/db";
-import { orderIdPattern } from "@/lib/shop/model";
+import { orderIdPattern, productSlugPattern } from "@/lib/shop/model";
 import { isOrderStatus } from "@/lib/shop/order-status";
 
 export async function adminLogin(_previous: string, input: FormData) {
@@ -40,6 +40,10 @@ export async function saveProduct(editSlug: string | null, data: FormData) {
     revalidatePath("/");
     revalidatePath("/products");
     revalidatePath(`/products/${result.slug}`);
+    if (editSlug && editSlug !== result.slug) revalidatePath(`/products/${editSlug}`);
+    revalidatePath("/cart");
+    revalidatePath("/checkout");
+    revalidatePath("/sitemap.xml");
   }
   return result;
 }
@@ -70,6 +74,57 @@ export async function saveBlogPost(editSlug: string | null, data: FormData) {
     revalidatePath("/sitemap.xml");
   }
   return result;
+}
+
+export async function deleteAdminItem(kind: "product" | "category" | "article", id: string): Promise<{ error: string }> {
+  if (!await adminSession()) return { error: "Your admin session expired. Sign in again." };
+  if (typeof id !== "string" || id.length > (kind === "category" ? 100 : 120) || !productSlugPattern.test(id)) {
+    return { error: "Invalid item." };
+  }
+  const db = getDatabase();
+
+  try {
+    if (kind === "product") {
+      const deleted = await db.$transaction(async (tx) => {
+        const product = await tx.product.findFirst({ where: { slug: id, managed: true, parentSlug: null }, select: { slug: true } });
+        if (!product) return false;
+        await tx.product.deleteMany({ where: { parentSlug: id } });
+        return (await tx.product.deleteMany({ where: { slug: id, managed: true, parentSlug: null } })).count > 0;
+      });
+      if (!deleted) return { error: "This product no longer exists." };
+      revalidatePath("/admintech");
+      revalidatePath("/");
+      revalidatePath("/products");
+      revalidatePath(`/products/${id}`);
+      revalidatePath("/cart");
+      revalidatePath("/checkout");
+      revalidatePath("/sitemap.xml");
+    } else if (kind === "category") {
+      const category = await db.category.findUnique({ where: { id }, select: { _count: { select: { products: true } } } });
+      if (!category) return { error: "This category no longer exists." };
+      if (category._count.products) return { error: "Move or delete this category’s products first." };
+      const deleted = await db.category.deleteMany({ where: { id, products: { none: {} } } });
+      if (!deleted.count) return { error: "This category changed. Refresh the page and try again." };
+      revalidatePath("/admintech/categories");
+      revalidatePath("/admintech");
+      revalidatePath("/");
+      revalidatePath("/products");
+      revalidatePath("/sitemap.xml");
+    } else if (kind === "article") {
+      const deleted = await db.blogPost.deleteMany({ where: { slug: id } });
+      if (!deleted.count) return { error: "This article no longer exists." };
+      revalidatePath("/admintech/blogs");
+      revalidatePath("/");
+      revalidatePath("/blog");
+      revalidatePath(`/blog/${id}`);
+      revalidatePath("/sitemap.xml");
+    } else {
+      return { error: "Invalid item." };
+    }
+    return { error: "" };
+  } catch {
+    return { error: "Couldn’t delete this item. Refresh the page and try again." };
+  }
 }
 
 export async function changeOrderStatus(_previous: { error: string; saved: boolean }, data: FormData) {

@@ -3,18 +3,28 @@ import { getDatabase } from "@/lib/db";
 import { productSlugPattern } from "@/lib/shop/model";
 import { parseSeoKeywords } from "./seo";
 import { cloudinaryImageUrl } from "./cloudinary-url";
+import { adminListPageSize } from "@/lib/pagination";
 
 class CategoryInputError extends Error {}
 
-export async function getAdminCategories() {
-  return getDatabase().category.findMany({
-    orderBy: [{ position: "asc" }, { name: "asc" }],
+export async function getAdminCategories(search = "", page = 1) {
+  const where = search ? { OR: [
+      { name: { contains: search, mode: "insensitive" as const } },
+      { id: { contains: search, mode: "insensitive" as const } },
+    ] } : {};
+  const db = getDatabase();
+  const [categories, total] = await Promise.all([db.category.findMany({
+    where,
+    orderBy: [{ position: "asc" }, { name: "asc" }, { id: "asc" }],
+    skip: (page - 1) * adminListPageSize,
+    take: adminListPageSize,
     select: {
       id: true, name: true, description: true, position: true, active: true,
       imagePath: true, imageMimeType: true, updatedAt: true,
       _count: { select: { products: true } },
     },
-  });
+  }), db.category.count({ where })]);
+  return { categories, total };
 }
 
 export async function getAdminCategory(id: string) {

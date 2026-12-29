@@ -95,6 +95,7 @@ export function ProductEditor({ categories, product }: {
   const router = useRouter();
   const [name, setName] = useState(product?.name ?? "");
   const [customSlug, setCustomSlug] = useState<string>();
+  const slug = customSlug ?? (product && name === product.name ? product.slug : makeSlug(name));
   const [hasVariants, setHasVariants] = useState(product?.hasVariants ?? false);
   const [photoUrls, setPhotoUrls] = useState("");
   const [photoUrlError, setPhotoUrlError] = useState("");
@@ -236,8 +237,9 @@ export function ProductEditor({ categories, product }: {
                 {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
               </select></div>
             <div className="field"><label htmlFor="product-slug">URL slug</label>
-              <input id="product-slug" name="slug" value={product?.slug ?? customSlug ?? makeSlug(name)}
-                onChange={(event) => setCustomSlug(event.target.value)} maxLength={120} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" readOnly={!!product} required /></div>
+              <input id="product-slug" name="slug" value={slug}
+                onChange={(event) => setCustomSlug(event.target.value)} maxLength={120} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required />
+              {product && slug !== product.slug && <p className="shop-note">Changing the slug changes the product URL. Existing links to the old URL will stop working.</p>}</div>
             <div className="field"><label htmlFor="product-sku">SKU</label>
               <input id="product-sku" name="sku" defaultValue={product?.sku ?? ""} maxLength={80} required /></div>
             <div className="field"><label htmlFor="product-type">Product type</label>
