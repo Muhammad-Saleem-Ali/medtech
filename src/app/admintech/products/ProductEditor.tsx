@@ -117,11 +117,12 @@ export function ProductEditor({ categories, product }: {
 
       const response = await fetch("/admintech/products/upload", { method: "POST", body });
       const data = await response.json();
-      if (!response.ok) {
+      if (!response.ok || typeof data.url !== "string") {
         setCloudinaryError(data.error ?? "Cloudinary upload failed.");
         return;
       }
       setCloudinaryResults((current) => [data, ...current.filter(({ url }) => url !== data.url)]);
+      setPhotoUrls((current) => imageUrls(current).has(data.url) ? current : current.trim() ? `${current.trim()}\n${data.url}` : data.url);
       if (photoUrlError === "Wait for the image upload to finish before saving.") setPhotoUrlError("");
     } catch {
       setCloudinaryError("Cloudinary upload failed.");
@@ -187,15 +188,6 @@ export function ProductEditor({ categories, product }: {
     }
     if (uploadingVariant) {
       showError("Wait for the variant photo upload to finish before saving.");
-      return;
-    }
-    if (Object.values(variantUploadError).some(Boolean)) {
-      showError("Resolve the variant photo upload error before saving.");
-      return;
-    }
-    const enteredUrls = imageUrls(photoUrls);
-    if (cloudinaryResults.some(({ url }) => !enteredUrls.has(url))) {
-      showPhotoUrlError("Add every uploaded image URL to Product image URLs before saving.");
       return;
     }
     setPhotoUrlError("");
@@ -299,7 +291,7 @@ export function ProductEditor({ categories, product }: {
         </section>
 
         <section className="shop-panel">
-          <h2>Photos and files</h2>
+          <h2>Photos and files (optional)</h2>
           {!!product?.images.length && <div className="admin-photo-list">
             {product.images.map(({ id, fileName }, index) => (
               <div key={id}>
@@ -317,7 +309,7 @@ export function ProductEditor({ categories, product }: {
           </div>}
           <div className="admin-grid">
             <div className="field admin-full">
-              <label htmlFor="cloudinary-photo">Upload image to Cloudinary</label>
+              <label htmlFor="cloudinary-photo">Upload image to Cloudinary (optional)</label>
               <input
                 id="cloudinary-photo"
                 type="file"
@@ -347,24 +339,13 @@ export function ProductEditor({ categories, product }: {
                     >
                       {copiedUrl === uploaded.url ? "Copied" : "Copy URL"}
                     </button>
-                    <button
-                      type="button"
-                      className="button button--outline"
-                      onClick={() => {
-                        const next = imageUrls(photoUrls).has(uploaded.url) ? photoUrls : photoUrls.trim() ? `${photoUrls.trim()}\n${uploaded.url}` : uploaded.url;
-                        setPhotoUrls(next);
-                        const enteredUrls = imageUrls(next);
-                        if (cloudinaryResults.every(({ url }) => enteredUrls.has(url))) setPhotoUrlError("");
-                      }}
-                    >
-                      {imageUrls(photoUrls).has(uploaded.url) ? "Added to URLs" : "Add to URLs"}
-                    </button>
+                    <span className="shop-note">{imageUrls(photoUrls).has(uploaded.url) ? "Added to product images" : "Removed from product images"}</span>
                   </div>
                   <p className="shop-note">Public ID: {uploaded.publicId}</p>
                 </div>
               ))}
             </div>
-            <div className="field admin-full"><label htmlFor="product-photos">Product image URLs</label>
+            <div className="field admin-full"><label htmlFor="product-photos">Product image URLs (optional)</label>
               <textarea
                 id="product-photos"
                 name="photoUrls"
@@ -380,7 +361,7 @@ export function ProductEditor({ categories, product }: {
                   if (cloudinaryResults.every(({ url }) => enteredUrls.has(url))) setPhotoUrlError("");
                 }}
               />
-              <p className="shop-note" id="product-photos-help">Up to 8 gallery photo URLs (JPEG, PNG, or WebP). Paste Cloudinary URLs here, one per line.</p>
+              <p className="shop-note" id="product-photos-help">Leave blank to use the product placeholder. To add photos, paste up to 8 image URLs here, one per line.</p>
               {photoUrlError && <p className="field-error" id="product-photos-error" role="alert">{photoUrlError}</p>}</div>
             <div className="field"><label htmlFor="product-videos">Video links</label>
               <textarea id="product-videos" name="videoLinks" placeholder="One HTTPS link per line" maxLength={4500} defaultValue={product?.videoLinks.join("\n")} /></div>
@@ -418,7 +399,7 @@ export function ProductEditor({ categories, product }: {
                   priceCents={variant.unitCents} regularCents={variant.regularCents} />
                 <div className="field"><label htmlFor={`position-${variant.key}`}>Position</label>
                   <input id={`position-${variant.key}`} name={`position-${variant.key}`} type="number" min={0} max={9999} defaultValue={variant.position} required /></div>
-                <div className="field admin-full"><label htmlFor={`photo-${variant.key}`}>Upload variant photo to Cloudinary</label>
+                <div className="field admin-full"><label htmlFor={`photo-${variant.key}`}>Upload variant photo to Cloudinary (optional)</label>
                   <input id={`photo-${variant.key}`} type="file" accept="image/jpeg,image/png,image/webp"
                     disabled={uploadingVariant !== null} onChange={(event) => uploadVariantPhoto(variant.key, event)} />
                   <input type="hidden" name={`photo-url-${variant.key}`} value={variant.imageUrl ?? ""} />

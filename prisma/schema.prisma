@@ -224,6 +224,7 @@ model StoreOrder {
   checkoutKey   String      @db.Uuid
   createdAt     DateTime    @default(now())
   demo          Boolean
+  status        StoreOrderStatus @default(ON_HOLD)
   email         String
   billing       Json
   shipping      Json
@@ -238,6 +239,15 @@ model StoreOrder {
 
   @@unique([userId, checkoutKey])
   @@index([userId, createdAt(sort: Desc)])
+}
+
+enum StoreOrderStatus {
+  ON_HOLD
+  PAYMENT_RECEIVED
+  PROCESSING
+  SHIPPED
+  COMPLETED
+  CANCELLED
 }
 
 model OrderLine {

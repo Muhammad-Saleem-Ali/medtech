@@ -27,7 +27,7 @@ export function PhoneField({ id, country, initial, autoComplete, required = true
   maxLength?: number;
   className?: string;
 }) {
-  const defaultCountry = country && isSupportedCountry(country) ? country as Country : undefined;
+  const defaultCountry = country && isSupportedCountry(country) ? country as Country : "US";
   const [phone, setPhone] = useState<Value | undefined>(() => savedPhone(initial, defaultCountry));
 
   return (

@@ -25,8 +25,9 @@ export function Footer({ categories }: { categories: CatalogCategory[] }) {
           <div>
             <h2>Customer Support</h2>
             <Link href="/#faq">Help &amp; FAQs</Link>
-            <Link href="/contact">Shipping enquiries</Link>
-            <Link href="/contact">Returns enquiries</Link>
+            <Link href="/shipping-enquiries">Shipping enquiries</Link>
+            <Link href="/returns-enquiries">Returns enquiries</Link>
+            <Link href="/terms-and-conditions">Terms and Conditions</Link>
             <Link href="/contact">Contact us</Link>
           </div>
           <div>

@@ -65,7 +65,6 @@ export async function writeCategory(data: FormData, editId: string | null) {
     const imageName = optionalText(data, "imageFileName", 200, "the category image file name");
     const removeImage = data.get("removeImage") === "on";
     if (imageUrl && removeImage) throw new CategoryInputError("Choose a new image or remove the current one.");
-    if (!editId && !imageUrl) throw new CategoryInputError("Upload a category image to Cloudinary before saving.");
     const uploadedUrl = imageUrl ? cloudinaryImageUrl(imageUrl) : null;
     if (imageUrl && !uploadedUrl) throw new CategoryInputError("Upload the category image to Cloudinary before saving.");
     const image = uploadedUrl ? {

@@ -8,6 +8,7 @@ import { placeOrder } from "@/app/checkout/actions";
 import { ButtonLink } from "@/components/ui/Button";
 import { LinkFeedback } from "@/components/ui/LinkFeedback";
 import { LoadingStatus, Spinner } from "@/components/ui/LoadingStatus";
+import { TermsContent } from "@/components/legal/TermsContent";
 import { accountTabHref, calculateTotals, firstOrderDiscountCents, firstOrderPromoCode, formatMoney, getUnitPrice, orderIdPattern, readAddress, usesShippingForBilling, type SavedAddresses, type ShopPricing } from "@/lib/shop/model";
 import { CartRetry } from "./CartRetry";
 import { AddressFields } from "./AddressFields";
@@ -43,7 +44,9 @@ export function CheckoutForm({ user, pricing, addresses, firstOrderEligible }: {
   const [promoCode, setPromoCode] = useState("");
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
   const [promoError, setPromoError] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const pending = useRef<{ signature: string; key: string } | null>(null);
+  const termsDialog = useRef<HTMLDialogElement>(null);
   const complete = pricing.available && lines.every(({ slug }) => getUnitPrice(pricing.prices, slug) > 0);
   const subtotal = lines.reduce((sum, { slug, quantity }) => sum + getUnitPrice(pricing.prices, slug) * quantity, 0);
   const discount = appliedPromoCode ? firstOrderDiscountCents(subtotal) : 0;
@@ -97,12 +100,17 @@ export function CheckoutForm({ user, pricing, addresses, firstOrderEligible }: {
       event.currentTarget.querySelector<HTMLElement>("#billing-region")?.focus();
       return;
     }
+    if (!termsAccepted) {
+      setError("Agree to the Terms and Conditions before placing your order.");
+      event.currentTarget.querySelector<HTMLInputElement>("#checkout-terms-agree")?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const items = lines.map(({ slug, quantity }) => ({ slug, quantity }));
       const signature = JSON.stringify([user.id, [...items].sort((a, b) => a.slug.localeCompare(b.slug)), totals.totalCents, appliedPromoCode]);
       if (pending.current?.signature !== signature) pending.current = { signature, key: restoreKey(signature) };
-      const result = await placeOrder({ key: pending.current.key, lines: items, billing, shipping, expectedTotalCents: totals.totalCents, promoCode: appliedPromoCode });
+      const result = await placeOrder({ key: pending.current.key, lines: items, billing, shipping, expectedTotalCents: totals.totalCents, promoCode: appliedPromoCode, termsAccepted });
 
       if ("signIn" in result) {
         setOpening("Opening sign in…");
@@ -141,7 +149,7 @@ export function CheckoutForm({ user, pricing, addresses, firstOrderEligible }: {
   return (
     <>
       <nav aria-label="Checkout progress" className="checkout-progress">
-        <ol><li><Link href="/cart">Cart</Link></li><li aria-current="step">Checkout</li><li>{pricing.demo ? "Order confirmation" : "Bank transfer"}</li></ol>
+        <ol><li><Link href="/cart">Cart</Link></li><li aria-current="step">Checkout</li><li>{pricing.demo ? "Demo order" : "Bank transfer"}</li></ol>
       </nav>
       <form className="shop-grid" onSubmit={submit} aria-busy={busy}>
         <div className="checkout-fields">
@@ -184,8 +192,17 @@ export function CheckoutForm({ user, pricing, addresses, firstOrderEligible }: {
           <section className="shop-panel checkout-payment">
             <div className="payment-heading"><Landmark size={23} aria-hidden="true" /><h2>{pricing.demo ? "Order confirmation" : "Direct bank transfer"}</h2></div>
             <p className="shop-note">{pricing.demo
-              ? "This checkout is for testing only. No payment should be sent. Place the order to see its confirmation."
-              : "Bank details and your payment reference appear after you place the order. The order will await payment."}</p>
+              ? "This checkout is for testing. You can review the order process, but do not send a transfer for a demo order."
+              : "Pay directly into our bank account after placing the order. The bank details and order reference will appear on your confirmation page. Use that reference when paying; we prepare the order after the funds clear."}</p>
+            <div className="checkout-terms">
+              <p>Your contact and address details are used to process your order and help with any follow-up.</p>
+              <div className="checkout-terms-agreement">
+                <input id="checkout-terms-agree" type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} aria-required="true" />
+                <label htmlFor="checkout-terms-agree">I have read and agree to the</label>
+                <button type="button" className="text-link" onClick={() => termsDialog.current?.showModal()}>Terms and Conditions</button>
+                <span aria-hidden="true">*</span>
+              </div>
+            </div>
             {error && <p className="field-error checkout-error" role="alert">{error}</p>}
             <button type="submit" disabled={busy || cartBusy} aria-busy={busy} className="button button--primary">
               {busy ? "Placing Order…" : "Place Order"}{busy ? <Spinner /> : <ArrowRight size={17} aria-hidden="true" />}
@@ -193,6 +210,18 @@ export function CheckoutForm({ user, pricing, addresses, firstOrderEligible }: {
           </section>
         </div>
       </form>
+      <dialog ref={termsDialog} className="terms-dialog" aria-labelledby="checkout-terms-title" onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}>
+        <div className="terms-dialog-panel">
+          <div className="terms-dialog-header">
+            <h2 id="checkout-terms-title">Terms and Conditions</h2>
+            <button type="button" className="text-link" onClick={() => termsDialog.current?.close()}>Close</button>
+          </div>
+          <TermsContent headingLevel="h3" />
+          <Link href="/terms-and-conditions" className="text-link terms-full-link">Read the full page</Link>
+        </div>
+      </dialog>
     </>
   );
 }

@@ -9,6 +9,7 @@ import { OrderTotals } from "@/components/shop/OrderTotals";
 import { getBankDetails } from "@/lib/shop/config";
 import { formatMoney, orderIdPattern, orderReference, privateMetadata } from "@/lib/shop/model";
 import { getOrder } from "@/lib/shop/orders";
+import { orderStatusLabel, orderStatusMessage } from "@/lib/shop/order-status";
 import { requireShopSession } from "@/lib/shop/session";
 
 export const metadata: Metadata = { title: "Order Confirmation", ...privateMetadata };
@@ -22,8 +23,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   const reference = orderReference(order.id);
   const details = getBankDetails();
-  const bank = !order.demo && !details.placeholder ? details : undefined;
-  const bankRows = bank ? [
+  const bank = !details.placeholder ? details : undefined;
+  const bankRows = bank && order.status !== "CANCELLED" ? [
     ["Account holder", bank.holder],
     ["Bank", bank.name],
     ["Account number", bank.account],
@@ -31,6 +32,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     ["SWIFT / BIC", bank.swift],
     ["Routing number", bank.routing],
     ["Branch", bank.branch],
+    ["Branch code", bank.branchCode],
   ].filter(([, value]) => !!value) : [];
 
   return (
@@ -38,22 +40,26 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       <Breadcrumbs items={[{ name: "My Account", href: "/account" }, { name: "Order confirmation" }]} />
       <div className="order-confirmation">
         <CircleCheck size={35} aria-hidden="true" />
-        <div><h1>Order received</h1><p>{order.demo ? "Your order has been saved. No payment is required." : "Your order is awaiting payment by direct bank transfer."}</p></div>
-        <span className="order-badge">{order.demo ? "No payment required" : "Awaiting payment"}</span>
+        <div><h1>{order.status === "ON_HOLD" ? "Order received" : "Order details"}</h1><p>{order.demo && order.status === "ON_HOLD" ? "Your test order has been saved." : orderStatusMessage(order.status)}</p></div>
+        <span className="order-badge" data-status={order.status}>{orderStatusLabel(order.status)}</span>
       </div>
       <dl className="order-facts">
         <div><dt>{order.demo ? "Order reference" : "Payment reference"}</dt><dd>{reference}</dd></div>
         <div><dt>Order date</dt><dd><time dateTime={order.createdAt}>{new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(order.createdAt))}</time></dd></div>
         <div><dt>Total</dt><dd>{formatMoney(order.totals.totalCents)} USD</dd></div>
-        <div><dt>Payment method</dt><dd>{order.demo ? "No payment required" : "Direct bank transfer"}</dd></div>
+        <div><dt>Payment method</dt><dd>{order.demo ? "Demo order" : "Direct bank transfer"}</dd></div>
       </dl>
       <div className="shop-grid receipt-grid">
         <section className="shop-panel transfer-panel">
-          <div className="payment-heading"><Landmark size={24} aria-hidden="true" /><h2>{order.demo ? "Order information" : "Bank transfer instructions"}</h2></div>
+          <div className="payment-heading"><Landmark size={24} aria-hidden="true" /><h2>{order.demo || order.status !== "ON_HOLD" ? "Order information" : "Bank transfer instructions"}</h2></div>
           {order.demo ? (
-            <p className="shop-note">This order is for testing only. No payment should be sent.</p>
+            <p className="shop-note">This is a test order. Do not send a transfer. The bank details below are shown for reference only.</p>
+          ) : order.status === "CANCELLED" ? (
+            <p className="shop-note">This order was cancelled. Do not send a bank transfer.</p>
+          ) : order.status !== "ON_HOLD" ? (
+            <p className="shop-note">Your order status is {orderStatusLabel(order.status).toLowerCase()}. Keep the reference below if you need to contact us about it.</p>
           ) : bank ? (
-            <p className="shop-note">Transfer <strong>{formatMoney(order.totals.totalCents)} USD</strong> to the account below. Include the payment reference so the transfer can be matched to your order.</p>
+            <p className="shop-note">Transfer <strong>{formatMoney(order.totals.totalCents)} USD</strong> to the account below. Use the payment reference to help us match the transfer. Your order will be prepared after the funds clear.</p>
           ) : (
             <p className="shop-note">Bank details are temporarily unavailable. <Link className="text-link" href="/contact">Contact us</Link> with your payment reference before making a transfer.</p>
           )}

@@ -78,14 +78,6 @@ export function CategoryEditor({ category }: { category: Category | null }) {
       setError("Wait for the category image upload to finish before saving.");
       return;
     }
-    if (uploadError) {
-      setError("Upload the category image successfully or clear the selection before saving.");
-      return;
-    }
-    if (!category && !uploadedImage) {
-      setError("Upload a category image to Cloudinary before saving.");
-      return;
-    }
     const data = new FormData(event.currentTarget);
     setError("");
     setSaving(true);
@@ -147,13 +139,13 @@ export function CategoryEditor({ category }: { category: Category | null }) {
         </div>
       </section>
       <section className="shop-panel">
-        <h2>Category image</h2>
-        <p className="shop-note">Upload a JPEG, PNG, or WebP image to Cloudinary first (up to 3 MB). Its URL will be saved with the category.</p>
+        <h2>Category image (optional)</h2>
+        <p className="shop-note">Leave blank to use the image placeholder. If you add an image, upload a JPEG, PNG, or WebP file to Cloudinary (up to 3 MB).</p>
         {(uploadedImage || category) && <div className="admin-category-preview">
           <span className="admin-category-preview-image"><CatalogImage src={uploadedImage?.url ?? (removeImage ? null : category?.image)} alt={category?.name ?? name} width={180} height={130} /></span>
           <span>{uploadedImage?.fileName ?? (removeImage ? "Image will be removed" : category?.image ? category.imageFileName ?? "Current image" : "No image uploaded")}</span>
         </div>}
-        <div className="field"><label htmlFor="category-image">{category ? "Replace image" : "Upload image"}</label>
+        <div className="field"><label htmlFor="category-image">{category ? "Replace image (optional)" : "Upload image (optional)"}</label>
           <input id="category-image" ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || saving} onChange={uploadCategoryImage} />
           {uploading && <p className="shop-note" role="status">Uploading to Cloudinary…</p>}
           {uploadError && <p className="field-error" role="alert">{uploadError}</p>}

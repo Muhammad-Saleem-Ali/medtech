@@ -6,6 +6,9 @@ import { adminSession, signInAdmin, signOutAdmin } from "@/lib/admin/session";
 import { writeProduct } from "@/lib/admin/products";
 import { writeCategory } from "@/lib/admin/categories";
 import { writeBlogPost } from "@/lib/admin/blog";
+import { getDatabase } from "@/lib/db";
+import { orderIdPattern } from "@/lib/shop/model";
+import { isOrderStatus } from "@/lib/shop/order-status";
 
 export async function adminLogin(_previous: string, input: FormData) {
   const email = input.get("email");
@@ -67,4 +70,27 @@ export async function saveBlogPost(editSlug: string | null, data: FormData) {
     revalidatePath("/sitemap.xml");
   }
   return result;
+}
+
+export async function changeOrderStatus(_previous: { error: string; saved: boolean }, data: FormData) {
+  if (!await adminSession()) return { error: "Your admin session expired. Sign in again.", saved: false };
+  const id = data.get("id");
+  const status = data.get("status");
+  const previousStatus = data.get("previousStatus");
+  if (typeof id !== "string" || !orderIdPattern.test(id) || !isOrderStatus(status) || !isOrderStatus(previousStatus)) {
+    return { error: "Choose a valid order and status.", saved: false };
+  }
+  try {
+    const updated = await getDatabase().storeOrder.updateMany({
+      where: { id, status: previousStatus }, data: { status },
+    });
+    if (!updated.count) return { error: "This order changed. Refresh the page and try again.", saved: false };
+    revalidatePath("/admintech/orders");
+    revalidatePath(`/admintech/orders/${id}`);
+    revalidatePath("/account");
+    revalidatePath(`/orders/${id}`);
+    return { error: "", saved: true };
+  } catch {
+    return { error: "Couldn’t update the order. Try again.", saved: false };
+  }
 }

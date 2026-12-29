@@ -286,6 +286,9 @@ main:focus { outline: none; }
 .contact-info-row h3 { font-size: 1rem; }
 .contact-info-row :is(p, address, a) { margin-top: 3px; font-size: 14px; font-style: normal; color: var(--muted); overflow-wrap: anywhere; }
 .contact-info-row a:hover { text-decoration: underline; }
+.support-copy p, .support-aside p { margin-top: 9px; color: var(--muted); }
+.support-copy h2:not(:first-child) { margin-top: 25px; }
+.support-aside .button { margin-top: 20px; }
 .quality-questions details { border-top: 1px solid var(--line); padding-block: 13px; }
 .quality-questions details:last-child { border-bottom: 1px solid var(--line); }
 .quality-questions summary { color: var(--color-charcoal); font-weight: 750; }
@@ -468,6 +471,10 @@ select:focus-visible { outline: 3px solid var(--color-clay); outline-offset: 3px
 .order-history-list { margin-top: 10px; }
 .order-history-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px 19px; padding-block: 11px; border-bottom: 1px solid var(--line); color: var(--color-charcoal); }
 .order-history-list li:last-child { border-bottom: 0; }
+.order-status, .order-badge[data-status] { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; background: #fff0d3; color: #704817; font-size: 12px; font-weight: 750; white-space: nowrap; }
+.order-status[data-status="PAYMENT_RECEIVED"], .order-status[data-status="COMPLETED"], .order-badge[data-status="PAYMENT_RECEIVED"], .order-badge[data-status="COMPLETED"] { background: #e2f5e9; color: #16613d; }
+.order-status[data-status="PROCESSING"], .order-status[data-status="SHIPPED"], .order-badge[data-status="PROCESSING"], .order-badge[data-status="SHIPPED"] { background: #e4f1ff; color: #14548c; }
+.order-status[data-status="CANCELLED"], .order-badge[data-status="CANCELLED"] { background: #fbe5e5; color: #9e2626; }
 .shop-empty-history { display: grid; justify-items: start; gap: 10px; margin-top: 11px; }
 .saved-address-card { min-width: 0; margin-top: 13px; padding: clamp(13px, 2vw, 20px); border: 1px solid var(--line); border-radius: 9px; background: var(--color-parchment); }
 .saved-address-billing { margin-top: 12px; }
@@ -520,6 +527,22 @@ select:focus-visible { outline: 3px solid var(--color-clay); outline-offset: 3px
 .payment-heading svg { flex: none; color: var(--clay-ink); }
 .checkout-payment .shop-note, .transfer-panel .shop-note { margin-top: 9px; }
 .checkout-error { margin-top: 9px; }
+.checkout-terms { margin-top: 17px; padding-top: 15px; border-top: 1px solid var(--line); }
+.checkout-terms > p { color: var(--muted); font-size: 13px; }
+.checkout-terms-agreement { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 3px 5px; margin-top: 11px; color: var(--color-charcoal); font-size: 13px; }
+.checkout-terms-agreement input { flex: none; width: 16px; height: 16px; margin: 2px 4px 0 0; accent-color: var(--clay-ink); }
+.checkout-terms-agreement .text-link { font-size: inherit; }
+.checkout-terms-agreement span { color: #bd2635; font-weight: 800; }
+.terms-page { max-width: 850px; margin-inline: auto; }
+.terms-content { display: grid; gap: 18px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.terms-content section { display: grid; gap: 5px; }
+.terms-content :is(h2, h3) { color: var(--color-charcoal); font-size: 1.08rem; }
+.terms-dialog { width: min(92vw, 700px); max-height: min(86vh, 780px); margin: auto; padding: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 15px; background: white; box-shadow: 0 25px 70px #06153945; }
+.terms-dialog::backdrop { background: #071b3ba8; }
+.terms-dialog-panel { padding: clamp(18px, 3vw, 32px); }
+.terms-dialog-header { display: flex; justify-content: space-between; align-items: start; gap: 18px; margin-bottom: 20px; }
+.terms-dialog-header h2 { font-size: clamp(1.4rem, 2.5vw, 1.8rem); }
+.terms-full-link { display: inline-block; margin-top: 20px; }
 
 .order-page { padding-block: 24px clamp(37px, 6vw, 68px); }
 .order-confirmation { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 13px; margin-top: 23px; }
@@ -574,6 +597,22 @@ select:focus-visible { outline: 3px solid var(--color-clay); outline-offset: 3px
 .admin-table th, .admin-table td { padding: 11px; text-align: start; border-bottom: 1px solid var(--line); }
 .admin-table thead { color: var(--color-charcoal); font-size: 13px; }
 .admin-table tbody tr:last-child > * { border-bottom: 0; }
+.admin-order-search { margin-bottom: 15px; }
+.admin-order-search label { display: block; margin-bottom: 8px; font-weight: 700; }
+.admin-order-search > div { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.admin-order-search input { flex: 1; min-width: min(100%, 230px); min-height: 42px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.admin-order-count { margin: 0 0 9px; }
+.admin-order-email { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.admin-orders-table th, .admin-orders-table td { vertical-align: top; }
+.admin-orders-table th[scope="row"] { max-width: 220px; overflow-wrap: anywhere; }
+.admin-order-status-form { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; min-width: 230px; }
+.admin-order-status-form select { min-height: 38px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+.admin-order-status-form .button { min-height: 38px; padding: 7px 11px; font-size: 12px; }
+.admin-order-status-form :is(.field-error, .shop-note) { width: 100%; }
+.admin-order-pages { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 18px; }
+.admin-order-detail-head { margin-bottom: 15px; }
+.admin-order-detail-head .order-facts { margin: 0 0 15px; }
+.admin-order-items .order-totals { max-width: 450px; margin-left: auto; }
 .admin-editor { display: grid; gap: 15px; max-width: 1040px; }
 .admin-editor h2 { font-size: clamp(1.1rem, 1.8vw, 1.4rem); }
 .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin-top: 15px; }

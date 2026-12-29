@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, FolderPlus, LogOut, PackagePlus } from "lucide-react";
+import { ClipboardList, FileText, FolderPlus, LogOut, PackagePlus } from "lucide-react";
 import { adminConfigured, adminSession } from "@/lib/admin/session";
 import { getDatabase } from "@/lib/db";
 import { formatMoney } from "@/lib/shop/model";
@@ -33,6 +33,7 @@ export default async function AdminPage() {
           <Link className="button button--primary" href="/admintech/products/new"><PackagePlus size={17} aria-hidden="true" /> Add product</Link>
           <Link className="button button--outline" href="/admintech/categories"><FolderPlus size={17} aria-hidden="true" /> Manage categories</Link>
           <Link className="button button--outline" href="/admintech/blogs"><FileText size={17} aria-hidden="true" /> Manage articles</Link>
+          <Link className="button button--outline" href="/admintech/orders"><ClipboardList size={17} aria-hidden="true" /> Orders</Link>
           <form action={adminLogout}><button className="button button--outline" type="submit"><LogOut size={17} aria-hidden="true" /> Sign out</button></form>
         </div>
       </header>

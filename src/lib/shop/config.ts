@@ -54,6 +54,19 @@ export function getAuthSettings() {
   return { demo, demoMailPath, emailEnabled, origin, secret, available };
 }
 
+// Account details supplied by the merchant for bank-transfer orders.
+const providedBankDetails = {
+  name: "MCB BANK LTD",
+  holder: "Euro Surg",
+  account: "1497039371013799",
+  iban: "PK44MUCB1497039371013799",
+  swift: "MUCBPKKAXXX",
+  routing: undefined,
+  branch: "Emporium Mall Branch, Johar Town, Lahore",
+  branchCode: "1762",
+  placeholder: false,
+} as const;
+
 // Only demo orders may display these values; never use them for payment instructions.
 const sampleBankDetails = {
   name: "Sample Bank (demo only)",
@@ -63,6 +76,7 @@ const sampleBankDetails = {
   swift: undefined,
   routing: undefined,
   branch: undefined,
+  branchCode: undefined,
   placeholder: true,
 } as const;
 
@@ -71,13 +85,16 @@ export function getBankDetails() {
   const holder = process.env.STORE_BANK_ACCOUNT_NAME?.trim();
   const account = process.env.STORE_BANK_ACCOUNT_NUMBER?.trim();
   const iban = process.env.STORE_BANK_IBAN?.trim();
+  const swift = process.env.STORE_BANK_SWIFT?.trim();
+  const routing = process.env.STORE_BANK_ROUTING?.trim();
+  const branch = process.env.STORE_BANK_BRANCH?.trim();
+  const branchCode = process.env.STORE_BANK_BRANCH_CODE?.trim();
+  if (![name, holder, account, iban, swift, routing, branch, branchCode].some(Boolean)) return providedBankDetails;
   if (!name || !holder || (!account && !iban)) return sampleBankDetails;
 
   return {
     name, holder, account, iban,
-    swift: process.env.STORE_BANK_SWIFT?.trim(),
-    routing: process.env.STORE_BANK_ROUTING?.trim(),
-    branch: process.env.STORE_BANK_BRANCH?.trim(),
+    swift, routing, branch, branchCode,
     placeholder: false,
   };
 }

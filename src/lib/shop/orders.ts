@@ -4,6 +4,7 @@ import { getDatabase } from "@/lib/db";
 import { parseAddress } from "./addresses";
 import { lockCart } from "./cart";
 import { getShopPricing } from "./config";
+import type { OrderStatus } from "./order-status";
 import {
   calculateTotals, firstOrderDiscountCents, firstOrderPromoCode, getUnitPrice, isObject, orderIdPattern, parseCartLines,
   type Address, type CartLine, type OrderLine, type ShopPricing, type Totals,
@@ -13,6 +14,7 @@ type Order = {
   id: string;
   createdAt: string;
   demo: boolean;
+  status: OrderStatus;
   email: string;
   billing: Address;
   shipping: Address;
@@ -28,6 +30,7 @@ type CheckoutInput = {
   shipping: Address;
   expectedTotalCents: number;
   promoCode: string | null;
+  termsAccepted: true;
 };
 
 export type OrderResult = { orderId: string } | { error: string };
@@ -37,6 +40,7 @@ export function parseCheckout(value: unknown): CheckoutInput | { error: string }
     typeof value.expectedTotalCents !== "number" || !Number.isSafeInteger(value.expectedTotalCents)) {
     return { error: "We couldn’t read your checkout. Refresh the page and try again." };
   }
+  if (value.termsAccepted !== true) return { error: "Agree to the Terms and Conditions before placing your order." };
 
   const billing = parseAddress(value.billing);
   const shipping = parseAddress(value.shipping);
@@ -49,7 +53,7 @@ export function parseCheckout(value: unknown): CheckoutInput | { error: string }
   const promoCode = typeof value.promoCode === "string" ? value.promoCode.trim().toUpperCase() : null;
   if (promoCode && promoCode !== firstOrderPromoCode) return { error: "This promo code is not valid." };
 
-  return { key: value.key, lines, billing, shipping, expectedTotalCents: value.expectedTotalCents, promoCode };
+  return { key: value.key, lines, billing, shipping, expectedTotalCents: value.expectedTotalCents, promoCode, termsAccepted: true };
 }
 
 export async function isFirstOrderEligible(userId: string) {
@@ -109,7 +113,7 @@ export async function recordOrder(
 
       const order = await tx.storeOrder.create({
         data: {
-          userId: owner.id, checkoutKey: input.key, demo: pricing.demo, email: owner.email,
+          userId: owner.id, checkoutKey: input.key, demo: pricing.demo, status: "ON_HOLD", email: owner.email,
           billing: input.billing, shipping: input.shipping, ...totals, promoCode: input.promoCode,
           lines: { create: lines.map((line, position) => ({ ...line, position })) },
         },
@@ -134,7 +138,7 @@ export async function getOrder(id: string, userId: string): Promise<Order | unde
   });
   if (!order) return;
   return {
-    id: order.id, createdAt: order.createdAt.toISOString(), demo: order.demo, email: order.email, promoCode: order.promoCode,
+    id: order.id, createdAt: order.createdAt.toISOString(), demo: order.demo, status: order.status, email: order.email, promoCode: order.promoCode,
     billing: order.billing as Address, shipping: order.shipping as Address, lines: order.lines,
     totals: {
       subtotalCents: Number(order.subtotalCents), discountCents: Number(order.discountCents), shippingCents: Number(order.shippingCents),
@@ -146,7 +150,7 @@ export async function getOrder(id: string, userId: string): Promise<Order | unde
 export async function getOrderHistory(userId: string) {
   const orders = await getDatabase().storeOrder.findMany({
     where: { userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { id: true, createdAt: true, demo: true, totalCents: true },
+    select: { id: true, createdAt: true, demo: true, status: true, totalCents: true },
   });
   return orders.map((order) => ({ ...order, totalCents: Number(order.totalCents) }));
 }

@@ -13,6 +13,7 @@ import { PageIntro } from "@/components/ui/PageIntro";
 import { getSavedAddresses } from "@/lib/shop/addresses";
 import { accountTabHref, accountTabs, formatMoney, orderReference, privateMetadata, usesShippingForBilling, type AccountTab } from "@/lib/shop/model";
 import { getOrderHistory } from "@/lib/shop/orders";
+import { orderStatusLabel } from "@/lib/shop/order-status";
 import { requireShopSession } from "@/lib/shop/session";
 
 export const metadata: Metadata = { title: "My Account", ...privateMetadata };
@@ -80,7 +81,7 @@ async function AccountOrders({ userId }: { userId: string }) {
         <li key={order.id}>
           <div>
             <strong><time dateTime={order.createdAt.toISOString()}>{orderDate.format(order.createdAt)}</time></strong>
-            <p className="shop-note">{order.demo ? "No payment required" : "Awaiting bank transfer"}</p>
+            <p className="shop-note"><span className="order-status" data-status={order.status}>{orderStatusLabel(order.status)}</span>{order.demo && " · Demo order"}</p>
           </div>
           <strong>{formatMoney(order.totalCents)}</strong>
           <Link className="text-link" href={`/orders/${order.id}`} aria-label={`View order ${orderReference(order.id)}`}>
