@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Spinner } from "@/components/ui/LoadingStatus";
 import { authClient } from "@/lib/shop/auth-client";
@@ -22,12 +22,14 @@ function authErrorMessage({ message, status }: { message?: unknown; status: numb
   return fallback;
 }
 
-function PasswordField({ id, name, label, newPassword, hint }: {
+function PasswordField({ id, name, label, newPassword, hint, decorated, placeholder }: {
   id: string;
   name: string;
   label: string;
   newPassword: boolean;
   hint?: string;
+  decorated?: boolean;
+  placeholder?: string;
 }) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
@@ -35,8 +37,9 @@ function PasswordField({ id, name, label, newPassword, hint }: {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <div className="password-input">
-        <input id={id} name={name} type={visible ? "text" : "password"} required
+      <div className={`password-input${decorated ? " auth-input-wrap" : ""}`}>
+        {decorated && <LockKeyhole className="auth-field-icon" size={18} aria-hidden="true" />}
+        <input id={id} name={name} type={visible ? "text" : "password"} placeholder={placeholder} required
           autoComplete={newPassword ? "new-password" : "current-password"}
           minLength={newPassword ? minPasswordLength : undefined} maxLength={maxPasswordLength}
           aria-describedby={hint ? `${id}-hint` : undefined} />
@@ -65,6 +68,7 @@ export function AccountForm({ mode, destination = "/account", token, demo, canRe
   const loginHref = destination === "/account" ? "/login" : `/login?next=${encodeURIComponent(destination)}`;
   const signupHref = destination === "/account" ? "/signup" : `/signup?next=${encodeURIComponent(destination)}`;
   const signingUp = mode === "signup";
+  const decorated = mode === "login" || signingUp;
   const resetting = mode === "reset";
   const newPassword = signingUp || resetting;
 
@@ -120,7 +124,7 @@ export function AccountForm({ mode, destination = "/account", token, demo, canRe
 
   return (
     <div className="shop-panel auth-panel">
-      <p className="shop-note">{details.description}</p>
+      {!decorated && <p className="shop-note">{details.description}</p>}
       {resetting && !token ? (
         <div className="auth-links">
           <p>This reset link is missing or expired.</p>
@@ -133,21 +137,31 @@ export function AccountForm({ mode, destination = "/account", token, demo, canRe
         </div>
       ) : (
         <form onSubmit={submit} className="account-fields">
-          {signingUp && <div className="field"><label htmlFor="account-name">Full name</label>
-            <input id="account-name" name="name" autoComplete="name" maxLength={100} required /></div>}
-          {!resetting && <div className="field"><label htmlFor="account-email">Email address</label>
-            <input id="account-email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>}
+          {signingUp && <div className="field"><label htmlFor="account-name">Full name <span className="required-mark">*</span></label>
+            <div className="auth-input-wrap"><UserRound className="auth-field-icon" size={18} aria-hidden="true" />
+              <input id="account-name" name="name" autoComplete="name" placeholder="Enter your full name" maxLength={100} required />
+            </div></div>}
+          {!resetting && <div className="field"><label htmlFor="account-email">Email address{decorated && <span className="required-mark"> *</span>}</label>
+            <div className={decorated ? "auth-input-wrap" : undefined}>
+              {decorated && <Mail className="auth-field-icon" size={18} aria-hidden="true" />}
+              <input id="account-email" name="email" type="email" autoComplete="email" placeholder={decorated ? "you@example.com" : undefined} maxLength={254} required />
+            </div></div>}
           {mode !== "forgot" && (
             <PasswordField id="account-password" name="password" label={resetting ? "New password" : "Password"}
-              newPassword={newPassword} hint={signingUp ? `Use at least ${minPasswordLength} characters.` : undefined} />
+              newPassword={newPassword} decorated={decorated} placeholder={mode === "login" ? "Enter your password" : signingUp ? "Create a password" : undefined}
+              hint={signingUp ? `Use at least ${minPasswordLength} characters.` : undefined} />
           )}
           {newPassword && (
-            <PasswordField id="account-confirm" name="confirm" label="Confirm password" newPassword />
+            <PasswordField id="account-confirm" name="confirm" label="Confirm password" newPassword decorated={decorated}
+              placeholder={signingUp ? "Confirm your password" : undefined} />
           )}
           {mode === "login" && canResetPassword && <Link className="text-link" href="/forgot-password">Forgot password?</Link>}
           {error && <p className="field-error" role="alert">{error}</p>}
           <button className="button button--primary" type="submit" disabled={busy} aria-busy={busy}>
-            {busy ? details.pending : details.action}{busy ? <Spinner /> : <ArrowRight size={17} aria-hidden="true" />}
+            {decorated ? <>
+              <span>{busy ? details.pending : details.action}</span>
+              {busy ? <Spinner /> : <span className="auth-login-submit-icon"><ArrowRight size={18} aria-hidden="true" /></span>}
+            </> : <>{busy ? details.pending : details.action}{busy ? <Spinner /> : <ArrowRight size={17} aria-hidden="true" />}</>}
           </button>
         </form>
       )}

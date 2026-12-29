@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { readJsonBody } from "@/lib/request-json";
+import { getDatabase } from "@/lib/db";
 import { cartCookie, cartIdFromCookie, cartLifetimeSeconds, changeCart, parseCartChange, readCart } from "@/lib/shop/cart";
 import { getAuthSettings } from "@/lib/shop/config";
 
@@ -23,6 +24,20 @@ export async function GET(request: NextRequest) {
     console.error("Cart could not be read.");
     return unavailable();
   }
+}
+
+export async function DELETE(request: NextRequest) {
+  const id = requestCartId(request);
+  if (id && process.env.DATABASE_URL) {
+    try {
+      await getDatabase().cart.deleteMany({ where: { id } });
+    } catch {
+      console.error("Cart could not be removed after sign-out.");
+    }
+  }
+  const response = NextResponse.json({ lines: [] }, { headers });
+  response.cookies.set(cartCookie, "", { path: "/", sameSite: "lax", maxAge: 0 });
+  return response;
 }
 
 export async function POST(request: NextRequest) {

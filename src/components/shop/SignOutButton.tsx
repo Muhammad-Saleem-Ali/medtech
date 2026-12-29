@@ -3,20 +3,30 @@
 import { useState } from "react";
 import { Spinner } from "@/components/ui/LoadingStatus";
 import { authClient } from "@/lib/shop/auth-client";
+import { useCart } from "./CartProvider";
 
 export function SignOutButton() {
+  const { clearCart } = useCart();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<"signout" | "cart" | null>(null);
 
   async function signOut() {
+    const retryCart = failure === "cart";
     setBusy(true);
-    setFailed(false);
+    setFailure(null);
     try {
-      const result = await authClient.signOut();
-      if (result.error) setFailed(true);
-      else window.location.replace("/login");
+      if (!retryCart) {
+        const result = await authClient.signOut();
+        if (result.error) {
+          setFailure("signout");
+          return;
+        }
+      }
+      try { await clearCart(); }
+      catch { setFailure("cart"); return; }
+      window.location.replace("/login");
     } catch {
-      setFailed(true);
+      setFailure("signout");
     } finally {
       setBusy(false);
     }
@@ -25,9 +35,11 @@ export function SignOutButton() {
   return (
     <div>
       <button type="button" className="button button--outline" disabled={busy} aria-busy={busy} onClick={signOut}>
-        {busy && <Spinner />}{busy ? "Signing out…" : "Sign Out"}
+        {busy && <Spinner />}{busy ? "Signing out…" : failure === "cart" ? "Clear cart and continue" : "Sign Out"}
       </button>
-      {failed && <p className="field-error" role="alert">Couldn’t sign out. Try again.</p>}
+      {failure && <p className="field-error" role="alert">
+        {failure === "cart" ? "Signed out, but the cart could not be cleared. Try again." : "Couldn’t sign out. Try again."}
+      </p>}
     </div>
   );
 }

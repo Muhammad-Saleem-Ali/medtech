@@ -27,17 +27,21 @@ Copy `.env.example` to `.env.local` for local configuration or set the variables
 - `CONTACT_EMAIL` and `CONTACT_PHONE` populate the contact page and footer.
 - `DATABASE_URL` should use Neon's pooled endpoint for app traffic. The app uses `sslmode=verify-full` for Neon hosts to verify the server certificate and hostname. `DIRECT_URL` is for migration and maintenance commands. Apply `npm run db:migrate` before starting the new release. To insert the starter categories, run `npm run db:seed`.
 - Inquiries are saved in PostgreSQL. `INQUIRY_WEBHOOK_URL` optionally receives a copy by JSON POST, with `INQUIRY_WEBHOOK_TOKEN` as a bearer token when set. The payload contains `id`, `receivedAt`, `name`, `email`, `phone`, `subject`, and `message`. The form confirms receipt after the database write. The `Inquiry.delivery` field records webhook outcomes for follow-up.
-- Catalog changes appear on subsequent server requests. Clear **Publish to storefront** in the product editor to unlist an item.
+- Catalog and journal reads are cached for five minutes to reduce database traffic. Admin saves and deletes expire the relevant cache immediately. Direct database edits can take up to five minutes to appear.
 
 ## Admin catalog
 
 Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env.local` for local development or in Vercel's production environment. Visit `/admintech` to sign in and manage products and categories. The admin sign-in is separate from customer accounts.
 
-Open **Manage categories** to add or edit a category name, URL slug, short description, card image, display order, and published status. Slugs stay fixed after creation to preserve product links. Published categories appear in the navigation, product filters, and footer; those with images also appear on the homepage. Category images are stored in PostgreSQL. Existing category records and product assignments are retained.
+Open **Manage categories** to add or edit a category name, URL slug, short description, card image, display order, and published status. Slugs stay fixed after creation to preserve product links. Published categories appear in the navigation, product filters, and footer; those with images also appear on the homepage. New category images upload to Cloudinary, and PostgreSQL stores their URLs. Existing category records and product assignments are retained.
 
 The category and product editors also have optional meta title, meta description, and meta keywords fields. These populate the page title, description, keywords, and social share text on category catalog URLs and product detail pages. When left blank, the storefront uses the category or product name and its existing short description. Separate up to 20 keywords with commas or new lines. Published category URLs are included in the sitemap.
 
-Create a simple product or add variants with their own names, SKUs, prices, positions, and photos. Enter a selling price and optional original price. The discount field calculates the selling price from the original price, and the storefront shows the savings. Enter specifications one per line, with optional labels in `Label: Value` format. Upload up to eight JPEG, PNG, or WebP gallery photos, with up to 3 MB of new files per save. Photos are stored in PostgreSQL. Add HTTPS links for videos and documents. A blank price makes the product or variant inquiry-only.
+Create a simple product or add variants with their own names, SKUs, prices, positions, and photos. Enter a selling price and optional original price. The discount field calculates the selling price from the original price, and the storefront shows the savings. Enter specifications one per line, with optional labels in `Label: Value` format. Upload up to eight JPEG, PNG, or WebP gallery photos, with up to 3 MB of new files per save. Uploaded photos go to Cloudinary; pasted HTTPS image URLs are saved as URLs. PostgreSQL stores no new photo bytes. Add HTTPS links for videos and documents. A blank price makes the product or variant inquiry-only.
+
+To move images saved in older PostgreSQL rows, configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`, then run `npm run db:move-images` against the target database. The command uploads each image, saves its Cloudinary URL, and clears its binary column only after a successful upload. It can be rerun if interrupted. Legacy image routes remain available for databases that have not been migrated yet.
+
+Set `DB_QUERY_STATS=1` only in local development to log per-minute query counts and timings by SQL fingerprint. Query parameters and credentials are never logged. This helps identify repeated queries without enabling production SQL logs.
 
 The public store, carts, and checkout use products published by the admin portal. Previously seeded products remain in PostgreSQL for existing records.
 

@@ -1,9 +1,11 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { connection } from "next/server";
 import type { CatalogCategory } from "@/data/categories";
 import { productImageUrl, starterProductImageUrl, type CatalogProduct, type CatalogVariant } from "@/data/products";
 import { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "./db";
+import { retryDatabaseRead } from "./db-read-retry";
 
 type Catalog = { categories: CatalogCategory[]; products: CatalogProduct[]; saleProducts: CatalogVariant[] };
 const productOrder = [{ position: "asc" }, { slug: "asc" }] as const;
@@ -35,10 +37,7 @@ export async function getProductImageFingerprints(product: CatalogProduct) {
   return Object.fromEntries(photos.map(({ id, hash }) => [productImageUrl(id), hash]));
 }
 
-export const getCatalog = cache(async (): Promise<Catalog> => {
-  await connection();
-  if (!process.env.DATABASE_URL) return { categories: [], products: [], saleProducts: [] };
-
+const getCachedCatalog = unstable_cache(() => retryDatabaseRead(async (): Promise<Catalog> => {
   const db = getDatabase();
   const [sections, items] = await Promise.all([
     db.category.findMany({ where: { active: true }, orderBy: [{ position: "asc" }, { id: "asc" }],
@@ -47,7 +46,11 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
     db.product.findMany({
       where: { managed: true, active: true, parentSlug: null },
       orderBy: [...productOrder],
-      include: {
+      select: {
+        slug: true, name: true, sku: true, categoryId: true, summary: true, description: true,
+        metaTitle: true, metaDescription: true, metaKeywords: true, features: true, specifications: true,
+        featured: true, hotSelling: true, surgicalSet: true, promotional: true, hasVariants: true,
+        videoLinks: true, documentLinks: true, unitCents: true, regularCents: true,
         category: { select: { name: true } },
         images: { ...images, orderBy: [...images.orderBy] },
         variants: {
@@ -80,4 +83,10 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
     products,
     saleProducts: products.flatMap((product) => product.hasVariants ? product.variants : [product]),
   };
+}), ["catalog-v1"], { tags: ["catalog"], revalidate: 300 });
+
+export const getCatalog = cache(async (): Promise<Catalog> => {
+  await connection();
+  if (!process.env.DATABASE_URL) return { categories: [], products: [], saleProducts: [] };
+  return getCachedCatalog();
 });

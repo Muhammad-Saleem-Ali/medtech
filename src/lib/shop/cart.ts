@@ -91,7 +91,7 @@ async function applyChange(tx: Prisma.TransactionClient, cartId: string, change:
   const product = await tx.product.findFirst({ where: { slug, ...purchasableProduct }, select: { slug: true } });
   if (!product) return "unavailable";
   const key = { cartId, slug };
-  const existing = await tx.cartItem.findUnique({ where: { cartId_slug: key } });
+  const existing = await tx.cartItem.findUnique({ where: { cartId_slug: key }, select: { quantity: true } });
   const quantity = change.type === "add" ? (existing?.quantity ?? 0) + change.quantity : change.quantity;
   if (quantity > maxQuantity) return "maximum";
   if (!existing && await tx.cartItem.count({ where: { cartId } }) >= maxCartLines) return "full";

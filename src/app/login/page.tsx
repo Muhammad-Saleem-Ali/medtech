@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const settings = getAuthSettings();
 
   return (
-    <AccountAccess title="Sign in" available={settings.available}>
+    <AccountAccess title="Welcome back" available={settings.available} variant="login">
       {settings.emailEnabled && reset === "done" && <p className="auth-message" role="status">Password updated. Sign in with your new password.</p>}
       <AccountForm mode="login" destination={accountDestination(next)} demo={settings.demo} canResetPassword={settings.emailEnabled} />
     </AccountAccess>

@@ -12,6 +12,7 @@
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "db:move-images": "node --import tsx prisma/move-db-images-to-cloudinary.ts --apply",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:import": "tsx prisma/import-legacy.ts",

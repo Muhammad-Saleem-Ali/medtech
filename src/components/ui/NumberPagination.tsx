@@ -2,13 +2,14 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { paginationHref } from "@/lib/pagination";
 
-export function NumberPagination({ pathname, page, pages, label, query, category, fragment }: {
+export function NumberPagination({ pathname, page, pages, label, query, category, tab, fragment }: {
   pathname: string;
   page: number;
   pages: number;
   label: string;
   query?: string;
   category?: string;
+  tab?: string;
   fragment?: string;
 }) {
   if (pages <= 1) return null;
@@ -16,7 +17,7 @@ export function NumberPagination({ pathname, page, pages, label, query, category
   const shown = new Set([1, pages]);
   for (let number = start; number <= Math.min(pages, start + 4); number++) shown.add(number);
   const numbers = [...shown].sort((a, b) => a - b);
-  const href = (number: number) => paginationHref(pathname, number, { query, category, fragment });
+  const href = (number: number) => paginationHref(pathname, number, { query, category, tab, fragment });
 
   return <nav className="number-pagination" aria-label={label}>
     <span className="sr-only">Page {page} of {pages}</span>

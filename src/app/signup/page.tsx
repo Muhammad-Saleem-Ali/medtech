@@ -11,7 +11,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const { next } = await searchParams;
 
   return (
-    <AccountAccess title="Create an account" available={settings.available}>
+    <AccountAccess title="Join Vetora" available={settings.available} variant="signup">
       <AccountForm mode="signup" destination={accountDestination(next)} demo={settings.demo} />
     </AccountAccess>
   );

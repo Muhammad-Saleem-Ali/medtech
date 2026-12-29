@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/products/ProductGrid";
 import { ProductDetails } from "@/components/products/ProductDetails";
+import { LandingHighlights } from "@/components/home/LandingSections";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { relatedProducts } from "@/data/products";
@@ -47,6 +48,7 @@ export default async function ProductPage({ params }: Props) {
         <SectionHeading title="Related products" />
         <ProductGrid products={related} showCategoryAndSummary={false} />
       </section>}
+      <LandingHighlights />
     </div>
   );
 }

@@ -295,9 +295,9 @@ export function ProductEditor({ categories, product }: {
         <section className="shop-panel">
           <h2>Photos and files (optional)</h2>
           {!!product?.images.length && <div className="admin-photo-list">
-            {product.images.map(({ id, fileName }, index) => (
+            {product.images.map(({ id, fileName, url }, index) => (
               <div key={id}>
-                <div className="admin-photo-thumb"><CatalogImage src={`/admintech/images/${id}`} alt="" width={64} height={56} compact /></div>
+                <div className="admin-photo-thumb"><CatalogImage src={url ?? `/admintech/images/${id}`} alt="" width={64} height={56} compact /></div>
                 <span>{fileName}</span>
                 <label><input type="radio" name="cover" value={id} defaultChecked={index === 0} /> Cover photo</label>
                 <label><input type="checkbox" name="removePhoto" value={id} /> Remove</label>

@@ -9,9 +9,14 @@ import { links } from "@/lib/site";
 import { Brand } from "./Brand";
 import { CartLink } from "@/components/shop/CartLink";
 import { LinkFeedback } from "@/components/ui/LinkFeedback";
+import { authClient } from "@/lib/shop/auth-client";
 
 export function Header({ categories }: { categories: CatalogCategory[] }) {
   const pathname = usePathname();
+  const { data: session } = authClient.useSession();
+  const firstName = session?.user.name.trim().split(/\s+/)[0];
+  const accountLabel = firstName || (session ? "Account" : "Sign in");
+  const accountHref = session ? "/account" : "/login";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -93,8 +98,9 @@ export function Header({ categories }: { categories: CatalogCategory[] }) {
               <button type="submit" aria-label="Search products"><Search size={18} aria-hidden="true" /></button>
             </form>
             <Link href="/products?focus=search" className="icon-button mobile-search-link" aria-label="Search products" onClick={closeMenus}><Search size={21} aria-hidden="true" /></Link>
-            <Link href="/account" className="icon-button" aria-label="My account" onClick={closeMenus}>
-              <LinkFeedback><UserRound size={21} aria-hidden="true" /></LinkFeedback>
+            <Link href={accountHref} className="header-account-button" aria-label={session ? `My account, ${firstName || session.user.email}` : accountLabel} onClick={closeMenus}>
+              <LinkFeedback><UserRound size={19} aria-hidden="true" /></LinkFeedback>
+              <span className="header-account-label">{accountLabel}</span>
             </Link>
             <CartLink onClick={closeMenus} />
             <button type="button" className="icon-button menu-toggle" ref={mobileButton}

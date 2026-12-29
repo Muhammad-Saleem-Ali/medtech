@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
 import { BlogCard } from "@/components/blog/BlogCard";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { formatBlogDate, getPublishedBlogPost, getPublishedBlogPosts } from "@/lib/blog";
+import { blogDateTime, formatBlogDate, getLatestBlogPosts, getPublishedBlogPost } from "@/lib/blog";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -31,13 +31,13 @@ export default async function BlogDetailPage({ params }: Props) {
   const { slug } = await params;
   const post = await getPublishedBlogPost(slug);
   if (!post) notFound();
-  const related = (await getPublishedBlogPosts()).filter((item) => item.slug !== slug).slice(0, 2);
+  const related = await getLatestBlogPosts(2, slug);
   return <>
     <article className="blog-article shell">
       <Breadcrumbs items={[{ name: "Journal", href: "/blog" }, { name: post.title }]} />
       <header className="blog-article-header"><span className="blog-topic">{post.topic}</span><h1>{post.title}</h1>
         <p>{post.excerpt}</p><div className="blog-article-meta"><span>By {post.author}</span><span aria-hidden="true">·</span>
-          <time dateTime={post.publishedAt?.toISOString()}>{formatBlogDate(post.publishedAt)}</time></div></header>
+          <time dateTime={blogDateTime(post.publishedAt)}>{formatBlogDate(post.publishedAt)}</time></div></header>
       <div className="blog-article-cover">{post.coverImage ? <Image src={post.coverImage} alt="" fill priority sizes="(max-width: 1440px) 100vw, 1440px" unoptimized />
         : <BookOpen size={70} aria-hidden="true" />}</div>
       <div className="blog-article-layout"><ArticleBody body={post.body} />

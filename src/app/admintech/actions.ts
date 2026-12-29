@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminSession, signInAdmin, signOutAdmin } from "@/lib/admin/session";
 import { writeProduct } from "@/lib/admin/products";
@@ -36,6 +36,7 @@ export async function saveProduct(editSlug: string | null, data: FormData) {
   if (editSlug !== null && (typeof editSlug !== "string" || editSlug.length > 120)) return { error: "Invalid product." };
   const result = await writeProduct(data, editSlug);
   if ("slug" in result) {
+    updateTag("catalog");
     revalidatePath("/admintech");
     revalidatePath("/");
     revalidatePath("/products");
@@ -53,6 +54,7 @@ export async function saveCategory(editId: string | null, data: FormData) {
   if (editId !== null && (typeof editId !== "string" || editId.length > 100)) return { error: "Invalid category." };
   const result = await writeCategory(data, editId);
   if ("id" in result) {
+    updateTag("catalog");
     revalidatePath("/admintech");
     revalidatePath("/");
     revalidatePath("/products");
@@ -66,6 +68,7 @@ export async function saveBlogPost(editSlug: string | null, data: FormData) {
   if (editSlug !== null && (typeof editSlug !== "string" || editSlug.length > 120)) return { error: "Invalid article." };
   const result = await writeBlogPost(data, editSlug);
   if ("slug" in result) {
+    updateTag("blog");
     revalidatePath("/");
     revalidatePath("/blog");
     revalidatePath(`/blog/${result.slug}`);
@@ -92,6 +95,7 @@ export async function deleteAdminItem(kind: "product" | "category" | "article", 
         return (await tx.product.deleteMany({ where: { slug: id, managed: true, parentSlug: null } })).count > 0;
       });
       if (!deleted) return { error: "This product no longer exists." };
+      updateTag("catalog");
       revalidatePath("/admintech");
       revalidatePath("/");
       revalidatePath("/products");
@@ -105,6 +109,7 @@ export async function deleteAdminItem(kind: "product" | "category" | "article", 
       if (category._count.products) return { error: "Move or delete this category’s products first." };
       const deleted = await db.category.deleteMany({ where: { id, products: { none: {} } } });
       if (!deleted.count) return { error: "This category changed. Refresh the page and try again." };
+      updateTag("catalog");
       revalidatePath("/admintech/categories");
       revalidatePath("/admintech");
       revalidatePath("/");
@@ -113,6 +118,7 @@ export async function deleteAdminItem(kind: "product" | "category" | "article", 
     } else if (kind === "article") {
       const deleted = await db.blogPost.deleteMany({ where: { slug: id } });
       if (!deleted.count) return { error: "This article no longer exists." };
+      updateTag("blog");
       revalidatePath("/admintech/blogs");
       revalidatePath("/");
       revalidatePath("/blog");

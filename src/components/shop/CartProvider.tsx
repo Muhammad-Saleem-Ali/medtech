@@ -33,13 +33,16 @@ type CartContextValue = {
   addProduct: (slug: string, quantity?: number) => Promise<CartStatus | "error">;
   setQuantity: (slug: string, quantity: number) => Promise<CartStatus | "error">;
   refreshCart: () => Promise<CartStatus | "error">;
+  clearCart: () => Promise<void>;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-export function CartProvider({ pricing, enabled, initialLines, children }: { pricing: ShopPricing; enabled: boolean; initialLines: CartItem[]; children: ReactNode }) {
+export function CartProvider({ pricing, enabled, initialLines, initialLoadFailed, children }: {
+  pricing: ShopPricing; enabled: boolean; initialLines: CartItem[]; initialLoadFailed: boolean; children: ReactNode;
+}) {
   const [lines, setLines] = useState<CartItem[]>(initialLines);
-  const [ready, setReady] = useState(!enabled);
+  const [ready, setReady] = useState(!enabled || !initialLoadFailed);
   const [pendingChanges, setPendingChanges] = useState<CartMutation[]>([]);
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState("");
@@ -91,6 +94,22 @@ export function CartProvider({ pricing, enabled, initialLines, children }: { pri
 
   const refreshCart = useCallback(() => requestCart(), [requestCart]);
 
+  const clearCart = useCallback(() => {
+    async function clear() {
+      if (enabled) {
+        const response = await fetch("/api/cart", { method: "DELETE", cache: "no-store" });
+        if (!response.ok) throw new Error("Cart could not be cleared");
+      }
+      clearLegacyCart();
+      setLines([]);
+      setError("");
+      channel.current?.postMessage("changed");
+    }
+    const result = queue.current.then(clear, clear);
+    queue.current = result.catch(() => {});
+    return result;
+  }, [enabled]);
+
   useEffect(() => {
     if (!enabled) return;
     function refresh() { void refreshCart(); }
@@ -98,18 +117,19 @@ export function CartProvider({ pricing, enabled, initialLines, children }: { pri
     channel.current = updates;
     updates?.addEventListener("message", refresh);
     window.addEventListener("focus", refresh);
-    refresh();
+    if (initialLoadFailed || readLegacyCart().length) refresh();
     return () => {
       updates?.close();
       channel.current = null;
       window.removeEventListener("focus", refresh);
     };
-  }, [enabled, refreshCart]);
+  }, [enabled, initialLoadFailed, refreshCart]);
 
   return (
     <CartContext.Provider value={{
       lines, count: cartUnitCount(lines, pendingChanges), ready, busy: pendingChanges.length > 0, pendingChange: pendingChanges[0], refreshing: refreshCount > 0,
       error, pricing, refreshCart,
+      clearCart,
       addProduct: (slug, quantity = 1) => requestCart({ type: "add", slug, quantity }),
       setQuantity: (slug, quantity) => requestCart({ type: "set", slug, quantity }),
     }}>{children}</CartContext.Provider>

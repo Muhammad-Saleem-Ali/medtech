@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { starterProductImageUrl } from "@/data/products";
 import { getDatabase } from "@/lib/db";
+import { uploadImage } from "@/lib/cloudinary";
 import { productSlugPattern } from "@/lib/shop/model";
 import { parseSeoKeywords } from "./seo";
 
@@ -86,29 +87,17 @@ function fileEntries(values: FormDataEntryValue[]) {
 
 async function imageData(file: File) {
   const content = Buffer.from(await file.arrayBuffer());
-  let mimeType: string;
-  if (content.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) mimeType = "image/jpeg";
-  else if (content.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) mimeType = "image/png";
-  else if (content.subarray(0, 4).toString() === "RIFF" && content.subarray(8, 12).toString() === "WEBP") mimeType = "image/webp";
-  else throw new ProductInputError("Choose JPEG, PNG, or WebP product photos.");
-  return { fileName: file.name.slice(0, 200), mimeType, content, url: null };
+  const valid = content.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))
+    || content.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    || (content.subarray(0, 4).toString() === "RIFF" && content.subarray(8, 12).toString() === "WEBP");
+  if (!valid) throw new ProductInputError("Choose JPEG, PNG, or WebP product photos.");
+  const uploaded = await uploadImage(content, { folder: "medtech/products" });
+  return { fileName: file.name.slice(0, 200), url: uploaded.secure_url };
 }
 
 function imageDataFromUrl(url: string) {
   const fileName = url.split("/").pop()?.split("?")[0]?.slice(0, 200) || "cloudinary-image";
-  return { fileName, url, mimeType: null, content: null };
-}
-
-async function downloadImageDataFromUrl(url: string) {
-  const response = await fetch(url);
-  if (!response.ok) throw new ProductInputError("Could not download one of the image URLs.");
-  const content = Buffer.from(await response.arrayBuffer());
-  let mimeType: string;
-  if (content.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) mimeType = "image/jpeg";
-  else if (content.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) mimeType = "image/png";
-  else if (content.subarray(0, 4).toString() === "RIFF" && content.subarray(8, 12).toString() === "WEBP") mimeType = "image/webp";
-  else throw new ProductInputError("Image URLs must point to JPEG, PNG, or WebP images.");
-  return { fileName: imageDataFromUrl(url).fileName, mimeType, content, url: null };
+  return { fileName, url };
 }
 
 function cloudinaryVariantPhoto(url: string) {
@@ -177,7 +166,7 @@ async function parseProduct(data: FormData) {
     slug, variants,
     photos: [
       ...(await Promise.all(files.map(imageData))),
-      ...(await Promise.all(photoUrls.map(downloadImageDataFromUrl))),
+      ...photoUrls.map(imageDataFromUrl),
     ],
     removePhotos: data.getAll("removePhoto").filter((entry): entry is string => typeof entry === "string"),
     cover: read(data, "cover", 40, "the cover photo"),
@@ -214,7 +203,7 @@ export async function writeProduct(data: FormData, editSlug: string | null) {
         const selected = await tx.product.count({ where: { hotSelling: true, parentSlug: null, slug: { not: editSlug ?? slug } } });
         if (selected >= 3) throw new ProductInputError("Only three products can be marked Hot selling. Unselect another product first.");
       }
-      const category = await tx.category.findUnique({ where: { id: fields.categoryId } });
+      const category = await tx.category.findUnique({ where: { id: fields.categoryId }, select: { id: true } });
       if (!category) throw new ProductInputError("Choose a valid category.");
 
       if (editSlug) {

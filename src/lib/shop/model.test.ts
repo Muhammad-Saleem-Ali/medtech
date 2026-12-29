@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateTotals, cartUnitCount, firstOrderDiscountCents, firstOrderPromoCode } from "./model";
+import { accountDestination, calculateTotals, cartUnitCount, firstOrderDiscountCents, firstOrderPromoCode } from "./model";
+
+test("cart sign-in returns to the cart without allowing external destinations", () => {
+  assert.equal(accountDestination("/cart"), "/cart");
+  assert.equal(accountDestination("https://example.com/cart"), "/account");
+});
 
 test("cart badge counts total units and pending cart changes", () => {
   const lines = [{ slug: "gloves", quantity: 2 }, { slug: "wipes", quantity: 1 }];

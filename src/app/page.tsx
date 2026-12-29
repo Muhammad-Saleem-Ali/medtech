@@ -5,11 +5,11 @@ import { HotSellingProducts } from "@/components/home/HotSellingProducts";
 import { DiscountBanner } from "@/components/home/DiscountBanner";
 import { LandingCategories, LandingHighlights, LandingProducts, LandingPromotion } from "@/components/home/LandingSections";
 import { getCatalog } from "@/lib/catalog";
-import { getPublishedBlogPosts } from "@/lib/blog";
+import { getLatestBlogPosts } from "@/lib/blog";
 import { visibleCatalogCategories } from "@/data/homeCategories";
 
 export default async function Home() {
-  const [{ categories, products }, blogPosts] = await Promise.all([getCatalog(), getPublishedBlogPosts()]);
+  const [{ categories, products }, blogPosts] = await Promise.all([getCatalog(), getLatestBlogPosts(3)]);
   return (
     <div className="home-landing">
       <Hero />

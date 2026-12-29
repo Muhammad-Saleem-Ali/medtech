@@ -113,6 +113,7 @@ export function accountTabHref(tab: AccountTab) {
 
 export function accountDestination(value: string | string[] | undefined) {
   if (value === "/checkout") return value;
+  if (value === "/cart") return value;
   const tab = accountTabs.find((tab) => accountTabHref(tab) === value);
   if (tab) return accountTabHref(tab);
   if (typeof value === "string" && value.startsWith("/products/") && value.length <= 170 && productSlugPattern.test(value.slice(10))) return value;

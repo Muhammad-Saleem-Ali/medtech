@@ -147,10 +147,14 @@ export async function getOrder(id: string, userId: string): Promise<Order | unde
   };
 }
 
-export async function getOrderHistory(userId: string) {
-  const orders = await getDatabase().storeOrder.findMany({
+export const orderHistoryPageSize = 16;
+
+export async function getOrderHistory(userId: string, page = 1) {
+  const db = getDatabase();
+  const [orders, total] = await Promise.all([db.storeOrder.findMany({
     where: { userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * orderHistoryPageSize, take: orderHistoryPageSize,
     select: { id: true, createdAt: true, demo: true, status: true, totalCents: true },
-  });
-  return orders.map((order) => ({ ...order, totalCents: Number(order.totalCents) }));
+  }), db.storeOrder.count({ where: { userId } })]);
+  return { orders: orders.map((order) => ({ ...order, totalCents: Number(order.totalCents) })), total };
 }
