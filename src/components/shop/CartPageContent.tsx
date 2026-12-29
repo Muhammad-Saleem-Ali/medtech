@@ -59,7 +59,7 @@ export function CartPageContent() {
       </section>
       <aside className="shop-panel shop-summary">
         <h2>Order summary</h2>
-        <OrderTotals totals={calculateTotals(subtotal, 0, 0)} estimated />
+        <OrderTotals totals={calculateTotals(subtotal, pricing.shippingCents)} />
         {complete ? <ButtonLink href="/checkout" arrow>Go to Checkout</ButtonLink> : <>
           <p className="shop-note">Online checkout is currently unavailable. Send us your order details and we’ll help you place it.</p>
           <ButtonLink href="/contact" variant="outline" arrow>Contact us to order</ButtonLink>

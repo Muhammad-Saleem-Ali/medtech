@@ -1,5 +1,5 @@
 import type { CatalogVariant } from "@/data/products";
-import { isCountry, type PriceList, type ShopPricing } from "./model";
+import { standardShippingCents, type PriceList, type ShopPricing } from "./model";
 
 type ProductPrice = Pick<CatalogVariant, "slug" | "unitCents">;
 
@@ -116,26 +116,16 @@ function configuredPrices(products: ProductPrice[]): PriceList {
   }
 }
 
-function nonnegativeInteger(value: string | undefined, max: number) {
-  if (!value || !/^\d+$/.test(value)) return undefined;
-  const number = Number(value);
-  return Number.isSafeInteger(number) && number <= max ? number : undefined;
-}
-
 export function getShopPricing(products: ProductPrice[]): ShopPricing {
   const prices = configuredPrices(products);
-  const shipping = nonnegativeInteger(process.env.STORE_SHIPPING_CENTS, 1_000_000);
-  const tax = nonnegativeInteger(process.env.STORE_TAX_BPS, 10_000);
-  const countries = [...new Set((process.env.STORE_SHIP_TO_COUNTRIES ?? "").toUpperCase().split(/[\s,]+/).filter(isCountry))];
   const bank = getBankDetails();
-  const demo = isDemoStore() || bank.placeholder || shipping === undefined || tax === undefined || countries.length === 0;
+  const demo = isDemoStore() || bank.placeholder;
   const available = getAuthSettings().available && Object.keys(prices).length > 0;
 
   return {
     prices,
-    shippingCents: shipping ?? 0,
-    taxBasisPoints: tax ?? 0,
-    countries: countries.length ? countries : ["US", "GB", "PK", "CA", "AU"],
+    shippingCents: standardShippingCents,
+    countries: ["US"],
     demo,
     available,
   };

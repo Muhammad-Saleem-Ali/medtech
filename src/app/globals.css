@@ -471,7 +471,7 @@ select:focus-visible { outline: 3px solid var(--color-clay); outline-offset: 3px
 .order-history-list { margin-top: 10px; }
 .order-history-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px 19px; padding-block: 11px; border-bottom: 1px solid var(--line); color: var(--color-charcoal); }
 .order-history-list li:last-child { border-bottom: 0; }
-.order-status, .order-badge[data-status] { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; background: #fff0d3; color: #704817; font-size: 12px; font-weight: 750; white-space: nowrap; }
+.order-status, .order-badge[data-status] { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; background: #fff0d3; color: #704817; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .order-status[data-status="PAYMENT_RECEIVED"], .order-status[data-status="COMPLETED"], .order-badge[data-status="PAYMENT_RECEIVED"], .order-badge[data-status="COMPLETED"] { background: #e2f5e9; color: #16613d; }
 .order-status[data-status="PROCESSING"], .order-status[data-status="SHIPPED"], .order-badge[data-status="PROCESSING"], .order-badge[data-status="SHIPPED"] { background: #e4f1ff; color: #14548c; }
 .order-status[data-status="CANCELLED"], .order-badge[data-status="CANCELLED"] { background: #fbe5e5; color: #9e2626; }
@@ -549,7 +549,7 @@ select:focus-visible { outline: 3px solid var(--color-clay); outline-offset: 3px
 .order-confirmation > svg { color: var(--clay-ink); flex: none; }
 .order-confirmation h1 { font-size: clamp(1.9rem, 3.4vw, 2.9rem); }
 .order-confirmation p { margin-top: 5px; color: var(--muted); }
-.order-badge { margin-left: auto; padding: 4px 9px; border-radius: 30px; background: #f1e2d7; color: var(--clay-ink); white-space: nowrap; font-size: 12px; font-weight: 750; }
+.order-badge { margin-left: auto; padding: 4px 9px; border-radius: 30px; background: #f1e2d7; color: var(--clay-ink); white-space: nowrap; font-size: 12px; font-weight: 600; }
 .order-facts { display: grid; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 17px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--color-parchment); }
 .order-facts dt, .bank-details dt { color: var(--muted); font-size: 12px; }
 .order-facts dd, .bank-details dd { color: var(--color-charcoal); font-size: 13px; font-weight: 750; overflow-wrap: anywhere; }

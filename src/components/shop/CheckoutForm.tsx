@@ -50,7 +50,7 @@ export function CheckoutForm({ user, pricing, addresses, firstOrderEligible }: {
   const complete = pricing.available && lines.every(({ slug }) => getUnitPrice(pricing.prices, slug) > 0);
   const subtotal = lines.reduce((sum, { slug, quantity }) => sum + getUnitPrice(pricing.prices, slug) * quantity, 0);
   const discount = appliedPromoCode ? firstOrderDiscountCents(subtotal) : 0;
-  const totals = calculateTotals(subtotal, pricing.shippingCents, pricing.taxBasisPoints, discount);
+  const totals = calculateTotals(subtotal, pricing.shippingCents, discount);
 
   function applyPromoCode() {
     if (promoCode.trim().toUpperCase() !== firstOrderPromoCode) {

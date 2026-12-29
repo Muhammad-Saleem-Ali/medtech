@@ -75,7 +75,6 @@ export type Totals = {
 export type ShopPricing = {
   prices: PriceList;
   shippingCents: number;
-  taxBasisPoints: number;
   countries: string[];
   demo: boolean;
   available: boolean;
@@ -88,15 +87,15 @@ export function formatMoney(cents: number) {
 }
 
 export const firstOrderPromoCode = "FIRST15";
+export const standardShippingCents = 1_500;
 
 export function firstOrderDiscountCents(subtotalCents: number) {
   return Math.round(subtotalCents * 0.15);
 }
 
-export function calculateTotals(subtotalCents: number, shippingCents: number, taxBasisPoints: number, discountCents = 0): Totals {
+export function calculateTotals(subtotalCents: number, shippingCents: number, discountCents = 0): Totals {
   const discountedSubtotal = subtotalCents - discountCents;
-  const taxCents = Math.round(discountedSubtotal * taxBasisPoints / 10_000);
-  return { subtotalCents, discountCents, shippingCents, taxCents, totalCents: discountedSubtotal + shippingCents + taxCents };
+  return { subtotalCents, discountCents, shippingCents, taxCents: 0, totalCents: discountedSubtotal + shippingCents };
 }
 
 export const orderIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;

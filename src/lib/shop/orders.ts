@@ -106,7 +106,7 @@ export async function recordOrder(
         return { error: "FIRST15 is available only on your first order." };
       }
       const discount = input.promoCode ? firstOrderDiscountCents(subtotal) : 0;
-      const totals = calculateTotals(subtotal, pricing.shippingCents, pricing.taxBasisPoints, discount);
+      const totals = calculateTotals(subtotal, pricing.shippingCents, discount);
       if (totals.totalCents !== input.expectedTotalCents) {
         return { error: "The order total has changed. Refresh checkout to review the updated amount." };
       }

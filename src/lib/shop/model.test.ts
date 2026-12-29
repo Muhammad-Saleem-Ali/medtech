@@ -13,26 +13,26 @@ test("cart badge counts total units and pending cart changes", () => {
   ]), 2);
 });
 
-test("FIRST15 reduces the product subtotal before tax and leaves shipping unchanged", () => {
+test("FIRST15 reduces the product subtotal and leaves standard shipping unchanged", () => {
   assert.equal(firstOrderPromoCode, "FIRST15");
   const discount = firstOrderDiscountCents(10_000);
   assert.equal(discount, 1_500);
-  assert.deepEqual(calculateTotals(10_000, 500, 500, discount), {
+  assert.deepEqual(calculateTotals(10_000, 1_500, discount), {
     subtotalCents: 10_000,
     discountCents: 1_500,
-    shippingCents: 500,
-    taxCents: 425,
-    totalCents: 9_425,
+    shippingCents: 1_500,
+    taxCents: 0,
+    totalCents: 10_000,
   });
 });
 
 test("regular orders and cent rounding use the same total calculation", () => {
   assert.equal(firstOrderDiscountCents(3_333), 500);
-  assert.deepEqual(calculateTotals(3_333, 500, 0), {
+  assert.deepEqual(calculateTotals(3_333, 1_500), {
     subtotalCents: 3_333,
     discountCents: 0,
-    shippingCents: 500,
+    shippingCents: 1_500,
     taxCents: 0,
-    totalCents: 3_833,
+    totalCents: 4_833,
   });
 });
